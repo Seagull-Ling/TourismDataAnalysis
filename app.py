@@ -1,15 +1,29 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, jsonify, request
 import xlrd
 import xlwt
 from collections import Counter
 import pandas as pd
+import json
+
+from data_loader import DataLoader
+from sentiment_analyzer import SentimentAnalyzer
+from trend_analyzer import TrendAnalyzer
+from recommendation_engine import RecommendationEngine
 
 app = Flask(__name__)
 
+data_loader = DataLoader()
+sentiment_analyzer = SentimentAnalyzer()
+trend_analyzer = TrendAnalyzer(data_loader)
+recommendation_engine = None
 
-# @app.route('/')
-# def hello_world():
-#     return 'Hello World!'
+def get_recommendation_engine():
+    global recommendation_engine
+    if recommendation_engine is None:
+        recommendation_engine = RecommendationEngine(data_loader)
+    return recommendation_engine
+
+
 @app.route('/')
 def index():
     return render_template("index.html")
@@ -17,34 +31,51 @@ def index():
 
 @app.route('/index')
 def home():
-    #return render_template("index.html")
     return index()
+
+
+@app.route('/sentiment')
+def sentiment():
+    return render_template("sentiment_analysis.html")
+
+
+@app.route('/trend')
+def trend():
+    return render_template("trend_analysis.html")
+
+
+@app.route('/recommendation')
+def recommendation():
+    return render_template("recommendation.html")
+
 
 @app.route('/aaa')
 def aaa():
     return render_template("index2.html")
 
+
 @app.route('/bbb')
 def bbb():
     return render_template("index3.html")
+
 
 @app.route('/ccc')
 def ccc():
     return render_template("bigdata.html")
 
+
 @app.route('/ddd')
 def ddd():
     return render_template("survey.html")
 
+
 @app.route('/test')
 def test():
-    # workBook1 = xlrd.open_workbook('D:\\ProgramFiles\\docTest\excel\\TeamSettlementDetails.xls')
     workBook1 = xlrd.open_workbook('templates\\xls\\团队结算明细.xls')
     sheet1 = workBook1.sheets()[0]
 
     aa = Counter(sheet1.col_values(4))
     moduleName = []
-    # Counter({'other': 7862, 'catering': 2605, 'ticket': 2486, 'hotel': 1343, 'meeting': 979, 'training': 617, 'guid': 407, 'party': 84})
     moduleName = sorted(set(aa))
 
     otherTotal = 0
@@ -57,37 +88,28 @@ def test():
     partyTotal = 0
 
     list = []
-    sheet1_nrows = sheet1.nrows  # 获得行数
-    for i in range(sheet1_nrows):  # 逐行打印sheet1数据
+    sheet1_nrows = sheet1.nrows
+    for i in range(sheet1_nrows):
         if sheet1.row_values(i)[4] == 'catering':
-            # print(sheet1.row_values(i)[6])
             cateringTotal += sheet1.row_values(i)[6]
         if sheet1.row_values(i)[4] == 'guid':
-            # print(sheet1.row_values(i)[6])
             guidTotal += sheet1.row_values(i)[6]
         if sheet1.row_values(i)[4] == 'ticket':
-            # print(sheet1.row_values(i)[6])
             ticketTotal += sheet1.row_values(i)[6]
         if sheet1.row_values(i)[4] == 'hotel':
-            # print(sheet1.row_values(i)[6])
             hotelTotal += sheet1.row_values(i)[6]
         if sheet1.row_values(i)[4] == 'meeting':
-            # print(sheet1.row_values(i)[6])
             meetingTotal += sheet1.row_values(i)[6]
         if sheet1.row_values(i)[4] == 'other':
-            # print(sheet1.row_values(i)[6])
             otherTotal += sheet1.row_values(i)[6]
         if sheet1.row_values(i)[4] == 'party':
-            # print(sheet1.row_values(i)[6])
             partyTotal += sheet1.row_values(i)[6]
         if sheet1.row_values(i)[4] == 'training':
-            # print(sheet1.row_values(i)[6])
             trainingTotal += sheet1.row_values(i)[6]
 
     lastNamedict=[]
     bb(lastNamedict)
 
-    # 地图展示
     province=[]
     nums=[]
     map(province,nums)
@@ -107,6 +129,7 @@ def a():
     map(province, nums)
     return render_template("a.html",province=province,nums=nums)
 
+
 @app.route('/b')
 def b():
     natu=[]
@@ -114,21 +137,26 @@ def b():
     naturePerson(natu,num)
     return render_template("b.html",natu=natu,num=num)
 
+
 @app.route('/test2')
 def test2():
     return render_template("test2.html")
+
 
 @app.route('/test3')
 def test3():
     return render_template("test3.html")
 
+
 @app.route('/test33')
 def test33():
     return render_template("test33.html")
 
+
 @app.route('/test4')
 def test4():
     return render_template("test4.html")
+
 
 @app.route('/d')
 def d():
@@ -138,16 +166,185 @@ def d():
                            img_stream=img_stream)
 
 
-"""
-这是一个展示Flask如何读取服务器本地图片, 并返回图片流给前端显示的例子
-"""
+@app.route('/api/sentiment/overview')
+def api_sentiment_overview():
+    try:
+        comments = data_loader.load_all_comments_with_details()
+        
+        sentiment_distribution = sentiment_analyzer.analyze_sentiment_distribution(comments)
+        
+        comments_by_platform = {}
+        platforms = data_loader.get_platforms_list()
+        for platform in platforms:
+            platform_comments = [c for c in comments if c.get('platform') == platform]
+            if platform_comments:
+                comments_by_platform[platform] = platform_comments
+        
+        platform_sentiment = sentiment_analyzer.analyze_platform_sentiment(comments_by_platform)
+        
+        hot_topics = sentiment_analyzer.get_hot_topics(comments, topK=10)
+        
+        common_issues = sentiment_analyzer.get_common_issues(comments, topK=10)
+        
+        keywords = sentiment_analyzer.extract_keywords_from_comments(comments, topK=20)
+        
+        wordcloud = None
+        try:
+            wordcloud = sentiment_analyzer.generate_wordcloud(comments)
+        except Exception as e:
+            print(f"词云生成错误: {e}")
+        
+        return jsonify({
+            'success': True,
+            'sentiment_distribution': sentiment_distribution,
+            'platform_sentiment': platform_sentiment,
+            'hot_topics': hot_topics,
+            'common_issues': common_issues,
+            'keywords': keywords,
+            'wordcloud': wordcloud
+        })
+    except Exception as e:
+        print(f"情感分析API错误: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
+
+@app.route('/api/trend/overview')
+def api_trend_overview():
+    try:
+        monthly_trend = trend_analyzer.analyze_monthly_trend()
+        quarterly_trend = trend_analyzer.analyze_quarterly_trend()
+        seasonal_pattern = trend_analyzer.analyze_seasonal_pattern()
+        weekday_distribution = trend_analyzer.analyze_weekday_distribution()
+        attraction_popularity = trend_analyzer.analyze_attraction_popularity()
+        holiday_effect = trend_analyzer.analyze_holiday_effect()
+        consumption_trend = trend_analyzer.analyze_consumption_trend()
+        summary = trend_analyzer.get_trend_summary()
+        
+        return jsonify({
+            'success': True,
+            'monthly_trend': monthly_trend,
+            'quarterly_trend': quarterly_trend,
+            'seasonal_pattern': seasonal_pattern,
+            'weekday_distribution': weekday_distribution,
+            'attraction_popularity': attraction_popularity,
+            'holiday_effect': holiday_effect,
+            'consumption_trend': consumption_trend,
+            'summary': summary
+        })
+    except Exception as e:
+        print(f"趋势分析API错误: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
+
+@app.route('/api/recommend/init')
+def api_recommend_init():
+    try:
+        engine = get_recommendation_engine()
+        
+        attractions = engine.get_all_attractions()
+        tags = engine.get_all_tags()
+        popular = engine.get_popular_recommendations(top_k=10)
+        
+        return jsonify({
+            'success': True,
+            'attractions': attractions,
+            'tags': tags,
+            'popular': popular
+        })
+    except Exception as e:
+        print(f"推荐引擎初始化API错误: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
+
+@app.route('/api/recommend/similar')
+def api_recommend_similar():
+    try:
+        attraction_name = request.args.get('attraction', '')
+        if not attraction_name:
+            return jsonify({
+                'success': False,
+                'error': '请提供景点名称'
+            })
+        
+        engine = get_recommendation_engine()
+        recommendations = engine.recommend_similar_attractions(attraction_name, top_k=5)
+        
+        return jsonify({
+            'success': True,
+            'attraction': attraction_name,
+            'recommendations': recommendations
+        })
+    except Exception as e:
+        print(f"相似推荐API错误: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
+
+@app.route('/api/recommend/by_tags')
+def api_recommend_by_tags():
+    try:
+        tags_str = request.args.get('tags', '[]')
+        tags = json.loads(tags_str)
+        
+        if not tags:
+            return jsonify({
+                'success': False,
+                'error': '请提供标签'
+            })
+        
+        engine = get_recommendation_engine()
+        recommendations = engine.recommend_by_tags(tags, top_k=10)
+        
+        return jsonify({
+            'success': True,
+            'tags': tags,
+            'recommendations': recommendations
+        })
+    except Exception as e:
+        print(f"标签推荐API错误: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
+
+@app.route('/api/recommend/route')
+def api_recommend_route():
+    try:
+        preferences_str = request.args.get('preferences', '[]')
+        preferences = json.loads(preferences_str)
+        duration = request.args.get('duration', '1天')
+        
+        if not preferences:
+            return jsonify({
+                'success': False,
+                'error': '请提供偏好标签'
+            })
+        
+        engine = get_recommendation_engine()
+        route = engine.recommend_route(preferences, duration=duration)
+        
+        return jsonify(route)
+    except Exception as e:
+        print(f"路线推荐API错误: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
+
 def return_img_stream(img_local_path):
-    """
-    工具函数:
-    获取本地图片流
-    :param img_local_path:文件单张图片的本地绝对路径
-    :return: 图片流
-    """
     import base64
     img_stream = ''
     with open(img_local_path, 'r') as img_f:
@@ -156,17 +353,13 @@ def return_img_stream(img_local_path):
     return img_stream
 
 
-
-# 各个景区的人流量
 def naturePerson(natu,num):
     wb = xlrd.open_workbook("templates/xls/团队预定订单旅游板块明细数据.xls")
     ws = wb.sheet_by_index(0)
-    # print(ws.row_values(0))  # 每一行作为一个列表
     total_list = []
     for row in range(ws.nrows):
         row_list = ws.row_values(row)
         total_list.append(row_list)
-    # print(total_list)
 
     namedict = {}
     for items in total_list:
@@ -179,22 +372,19 @@ def naturePerson(natu,num):
                 namedict.setdefault(items[1], items[3])
 
     sortNamedict = sorted(namedict.items(), key=lambda namedict: namedict[1], reverse=True)
-    # print(sortNamedict)
 
     lastNamedict = []
     for i in range(30):
         lastNamedict.append(sortNamedict[i])
-    # print(lastNamedict)
 
     for i in lastNamedict:
         natu.append(i[0])
         num.append(i[1])
 
-# 旅行社区排行榜
+
 def bb(lastNamedict):
    wb = xlrd.open_workbook("templates/xls/aaa.xls")
    ws = wb.sheet_by_index(0)
-   # print(ws.row_values(0))  # 每一行作为一个列表
    total_list = []
    for row in range(ws.nrows):
       row_list = ws.row_values(row)
@@ -216,7 +406,6 @@ def bb(lastNamedict):
       lastNamedict.append(sortNamedict[i])
 
 
-# 地图展示  中国各省份人流量
 def map(province,nums):
     work = xlrd.open_workbook('templates/xls/地图.xls')
     sheet = work.sheets()[0]
@@ -229,6 +418,5 @@ def map(province,nums):
         nums.append(i[1])
 
 
-
 if __name__ == '__main__':
-    app.run()
+    app.run(debug=True, host='0.0.0.0', port=5000)

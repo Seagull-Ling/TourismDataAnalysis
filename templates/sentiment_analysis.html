@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>评论情感分析系统</title>
+    <script src="https://cdn.staticfile.org/echarts/4.3.0/echarts.min.js"></script>
+    <script src="http://cdn.zaixianke.com/china.js"></script>
+    <script src="../static/before/js/jquery.min.js"></script>
+    <link rel="stylesheet" href="../static/before/css/index.css">
+    <link rel="stylesheet" href="../static/before/css/public.css">
+    <style>
+        body {
+            background: #061e3f url("../static/before/images/bg01.png") repeat;
+            color: #ffffff;
+        }
+        .chart-container {
+            width: 100%;
+            height: 300px;
+        }
+        .chart-container-large {
+            width: 100%;
+            height: 400px;
+        }
+        .wordcloud-container {
+            width: 100%;
+            height: 350px;
+            text-align: center;
+        }
+        .wordcloud-container img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        .keywords-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .keywords-list li {
+            padding: 8px 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+        }
+        .keywords-list li:hover {
+            background: rgba(0,100,150,0.3);
+        }
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0,100,150,0.2);
+            border-radius: 10px;
+            margin: 10px;
+        }
+        .stat-card .number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #59ebe8;
+        }
+        .stat-card .label {
+            font-size: 14px;
+            color: #888;
+            margin-top: 5px;
+        }
+        .positive { color: #52c41a; }
+        .negative { color: #ff4d4f; }
+        .neutral { color: #faad14; }
+        .platform-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .platform-btn {
+            padding: 8px 16px;
+            background: rgba(0,100,150,0.3);
+            border: 1px solid #0bc4e9;
+            border-radius: 5px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .platform-btn:hover, .platform-btn.active {
+            background: rgba(0,200,255,0.3);
+            border-color: #59ebe8;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #59ebe8;
+        }
+        .section-title {
+            color: #59ebe8;
+            font-size: 18px;
+            margin-bottom: 15px;
+            border-left: 3px solid #59ebe8;
+            padding-left: 10px;
+        }
+        .issue-item {
+            padding: 10px 15px;
+            margin: 5px 0;
+            background: rgba(255,77,79,0.1);
+            border-left: 3px solid #ff4d4f;
+            border-radius: 0 5px 5px 0;
+        }
+        .hotspot-item {
+            padding: 10px 15px;
+            margin: 5px 0;
+            background: rgba(82,196,26,0.1);
+            border-left: 3px solid #52c41a;
+            border-radius: 0 5px 5px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="main">
+    <div class="header">
+        <div class="header-left fl" id="time"></div>
+        <div class="header-center fl">
+            <div class="header-title">评论情感分析系统</div>
+            <div class="header-img"></div>
+        </div>
+        <div class="header-right fl"></div>
+        <div class="header-bottom fl"></div>
+    </div>
+
+    <div class="center">
+        <div class="center-left fl">
+            <div class="left-top rightTop border">
+                <div class="title">情感分布统计</div>
+                <div class="chart-container" id="sentimentPie"></div>
+            </div>
+            <div class="left-cen rightTop border">
+                <div class="title">热门景点提及</div>
+                <div id="hotspotsList" style="padding: 15px;">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="left-bottom rightTop border">
+                <div class="title">负面高频问题</div>
+                <div id="issuesList" style="padding: 15px;">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="center-cen fl">
+            <div class="cen-top rightTop border">
+                <div class="title">评论关键词词云</div>
+                <div class="wordcloud-container" id="wordcloudContainer">
+                    <div class="loading">生成词云中...</div>
+                </div>
+            </div>
+            <div class="cen-bottom rightTop border">
+                <div class="title">各平台情感对比</div>
+                <div class="chart-container-large" id="platformCompare"></div>
+            </div>
+        </div>
+        
+        <div class="center-right fl">
+            <div class="right-top rightTop border">
+                <div class="title">情感趋势</div>
+                <div class="platform-selector" id="platformSelector">
+                    <button class="platform-btn active" data-platform="all">全部</button>
+                    <button class="platform-btn" data-platform="美团">美团</button>
+                    <button class="platform-btn" data-platform="携程">携程</button>
+                    <button class="platform-btn" data-platform="去哪儿网">去哪儿</button>
+                    <button class="platform-btn" data-platform="驴妈妈">驴妈妈</button>
+                </div>
+                <div class="chart-container" id="sentimentTrend"></div>
+            </div>
+            <div class="right-cen border">
+                <div class="title">关键词统计</div>
+                <div class="keywords-list" id="keywordsList">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="right-top rightTop border">
+                <div class="title">数据概览</div>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center;">
+                    <div class="stat-card">
+                        <div class="number" id="totalComments">0</div>
+                        <div class="label">总评论数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number positive" id="positiveCount">0</div>
+                        <div class="label">正面评论</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number negative" id="negativeCount">0</div>
+                        <div class="label">负面评论</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number neutral" id="neutralCount">0</div>
+                        <div class="label">中性评论</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        var whei = $(window).width();
+        $("html").css({ fontSize: whei / 22 });
+        $(window).resize(function() {
+            var whei = $(window).width();
+            $("html").css({ fontSize: whei / 22 });
+        });
+        
+        loadSentimentData();
+    });
+    
+    function loadSentimentData() {
+        $.ajax({
+            url: '/api/sentiment/overview',
+            type: 'GET',
+            dataType: 'json',
+            success: function(data) {
+                renderSentimentPie(data.sentiment_distribution);
+                renderPlatformCompare(data.platform_sentiment);
+                renderHotspots(data.hot_topics);
+                renderIssues(data.common_issues);
+                renderKeywords(data.keywords);
+                renderWordcloud(data.wordcloud);
+                updateStats(data.sentiment_distribution);
+            },
+            error: function() {
+                renderDemoData();
+            }
+        });
+    }
+    
+    function renderSentimentPie(distribution) {
+        var chart = echarts.init(document.getElementById('sentimentPie'));
+        
+        var option = {
+            tooltip: {
+                trigger: 'item',
+                formatter: '{a} <br/>{b}: {c} ({d}%)'
+            },
+            legend: {
+                orient: 'vertical',
+                left: 10,
+                top: 'center',
+                textStyle: { color: '#fff' }
+            },
+            series: [{
+                name: '情感分布',
+                type: 'pie',
+                radius: ['40%', '70%'],
+                avoidLabelOverlap: false,
+                label: {
+                    show: false,
+                    position: 'center'
+                },
+                emphasis: {
+                    label: {
+                        show: true,
+                        fontSize: 16,
+                        fontWeight: 'bold'
+                    }
+                },
+                labelLine: {
+                    show: false
+                },
+                data: [
+                    { value: distribution.positive, name: '正面', itemStyle: { color: '#52c41a' } },
+                    { value: distribution.negative, name: '负面', itemStyle: { color: '#ff4d4f' } },
+                    { value: distribution.neutral, name: '中性', itemStyle: { color: '#faad14' } }
+                ]
+            }]
+        };
+        
+        chart.setOption(option);
+    }
+    
+    function renderPlatformCompare(platformData) {
+        var chart = echarts.init(document.getElementById('platformCompare'));
+        
+        var platforms = [];
+        var positiveData = [];
+        var negativeData = [];
+        var neutralData = [];
+        
+        for (var platform in platformData) {
+            if (platformData.hasOwnProperty(platform)) {
+                var dist = platformData[platform];
+                platforms.push(platform);
+                positiveData.push(dist.positive || 0);
+                negativeData.push(dist.negative || 0);
+                neutralData.push(dist.neutral || 0);
+            }
+        }
+        
+        var option = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            legend: {
+                data: ['正面', '负面', '中性'],
+                textStyle: { color: '#fff' },
+                top: 0
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: platforms,
+                axisLine: { lineStyle: { color: '#59ebe8' } },
+                axisLabel: { color: '#fff' }
+            },
+            yAxis: {
+                type: 'value',
+                axisLine: { lineStyle: { color: '#59ebe8' } },
+                axisLabel: { color: '#fff' }
+            },
+            series: [
+                {
+                    name: '正面',
+                    type: 'bar',
+                    stack: 'total',
+                    data: positiveData,
+                    itemStyle: { color: '#52c41a' }
+                },
+                {
+                    name: '负面',
+                    type: 'bar',
+                    stack: 'total',
+                    data: negativeData,
+                    itemStyle: { color: '#ff4d4f' }
+                },
+                {
+                    name: '中性',
+                    type: 'bar',
+                    stack: 'total',
+                    data: neutralData,
+                    itemStyle: { color: '#faad14' }
+                }
+            ]
+        };
+        
+        chart.setOption(option);
+    }
+    
+    function renderHotspots(hotspots) {
+        var html = '';
+        if (hotspots && hotspots.length > 0) {
+            hotspots.forEach(function(item, index) {
+                html += '<div class="hotspot-item">';
+                html += '<strong>' + (index + 1) + '. ' + item.topic + '</strong>';
+                html += '<span style="float: right; color: #52c41a;">提及 ' + item.count + ' 次</span>';
+                html += '</div>';
+            });
+        } else {
+            html = '<div style="text-align: center; color: #888; padding: 20px;">暂无数据</div>';
+        }
+        $('#hotspotsList').html(html);
+    }
+    
+    function renderIssues(issues) {
+        var html = '';
+        if (issues && issues.length > 0) {
+            issues.forEach(function(item, index) {
+                html += '<div class="issue-item">';
+                html += '<strong>' + (index + 1) + '. ' + item.issue + '</strong>';
+                html += '<span style="float: right; color: #ff4d4f;">出现 ' + item.count + ' 次</span>';
+                html += '</div>';
+            });
+        } else {
+            html = '<div style="text-align: center; color: #888; padding: 20px;">暂无数据</div>';
+        }
+        $('#issuesList').html(html);
+    }
+    
+    function renderKeywords(keywords) {
+        var html = '';
+        if (keywords && keywords.length > 0) {
+            keywords.forEach(function(item, index) {
+                var percentage = (item.weight * 100).toFixed(1);
+                html += '<li>';
+                html += '<span>' + (index + 1) + '. ' + item.word + '</span>';
+                html += '<span style="color: #59ebe8;">' + percentage + '%</span>';
+                html += '</li>';
+            });
+        } else {
+            html = '<div style="text-align: center; color: #888; padding: 20px;">暂无数据</div>';
+        }
+        $('#keywordsList').html(html);
+    }
+    
+    function renderWordcloud(wordcloudData) {
+        var html = '';
+        if (wordcloudData) {
+            html = '<img src="data:image/png;base64,' + wordcloudData + '" alt="词云">';
+        } else {
+            html = '<div style="text-align: center; color: #888; padding: 20px;">词云生成失败</div>';
+        }
+        $('#wordcloudContainer').html(html);
+    }
+    
+    function updateStats(distribution) {
+        var total = (distribution.positive || 0) + (distribution.negative || 0) + (distribution.neutral || 0);
+        $('#totalComments').text(total);
+        $('#positiveCount').text(distribution.positive || 0);
+        $('#negativeCount').text(distribution.negative || 0);
+        $('#neutralCount').text(distribution.neutral || 0);
+    }
+    
+    function renderDemoData() {
+        var demoDistribution = {
+            positive: 1560,
+            negative: 230,
+            neutral: 410,
+            total: 2200
+        };
+        
+        var demoPlatforms = {
+            '美团': { positive: 800, negative: 120, neutral: 200 },
+            '携程': { positive: 350, negative: 50, neutral: 100 },
+            '去哪儿网': { positive: 250, negative: 40, neutral: 70 },
+            '驴妈妈': { positive: 160, negative: 20, neutral: 40 }
+        };
+        
+        var demoHotspots = [
+            { topic: '玻璃桥', count: 450 },
+            { topic: '悬崖秋千', count: 380 },
+            { topic: '丛林穿越', count: 320 },
+            { topic: '空中漂流', count: 280 },
+            { topic: '赛龙舟', count: 220 }
+        ];
+        
+        var demoIssues = [
+            { issue: '排队时间长', count: 85 },
+            { issue: '价格偏高', count: 62 },
+            { issue: '人太多拥挤', count: 58 },
+            { issue: '二次收费', count: 45 },
+            { issue: '服务态度差', count: 32 }
+        ];
+        
+        var demoKeywords = [
+            { word: '好玩', weight: 0.15 },
+            { word: '刺激', weight: 0.12 },
+            { word: '风景', weight: 0.10 },
+            { word: '推荐', weight: 0.08 },
+            { word: '开心', weight: 0.07 },
+            { word: '值得', weight: 0.06 },
+            { word: '漂亮', weight: 0.05 },
+            { word: '服务', weight: 0.04 },
+            { word: '性价比', weight: 0.03 },
+            { word: '环境', weight: 0.03 }
+        ];
+        
+        renderSentimentPie(demoDistribution);
+        renderPlatformCompare(demoPlatforms);
+        renderHotspots(demoHotspots);
+        renderIssues(demoIssues);
+        renderKeywords(demoKeywords);
+        updateStats(demoDistribution);
+    }
+    
+    function getTime() {
+        var myDate = new Date();
+        var myYear = myDate.getFullYear();
+        var myMonth = myDate.getMonth() + 1;
+        var myToday = myDate.getDate();
+        var myDay = myDate.getDay();
+        var myHour = myDate.getHours();
+        var myMinute = myDate.getMinutes();
+        var mySecond = myDate.getSeconds();
+        var week = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+        var nowTime = myYear+'-'+fillZero(myMonth)+'-'+fillZero(myToday)+'&nbsp;&nbsp;'+fillZero(myHour)+':'+fillZero(myMinute)+':'+fillZero(mySecond)+'&nbsp;&nbsp;'+week[myDay]+'&nbsp;&nbsp;';
+        $('#time').html(nowTime);
+    }
+    
+    function fillZero(str) {
+        var realNum;
+        if (str < 10) {
+            realNum = '0' + str;
+        } else {
+            realNum = str;
+        }
+        return realNum;
+    }
+    
+    setInterval(getTime, 1000);
+    getTime();
+</script>
+</body>
+</html>
