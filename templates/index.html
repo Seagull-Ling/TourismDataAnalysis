@@ -1,51 +1,385 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN" data-theme="{{ theme }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>旅游大数据展示系统</title>
+    <title>{{ i18n.site_title }}</title>
+    <link rel="stylesheet" href="/static/css/theme.css">
     <link rel="stylesheet" href="../static/before/css/main.css">
+    <style>
+        body {
+            background: var(--bg-primary);
+            min-height: 100vh;
+        }
+        
+        .header-top-bar {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 0;
+        }
+        
+        .header-top-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+        
+        .new-feature-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-left: 5px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        #navigation {
+            background: var(--bg-primary);
+            min-height: calc(100vh - 50px);
+        }
+        
+        #navigation .header {
+            background: transparent;
+            border: none;
+            padding: 40px 20px 20px;
+        }
+        
+        #navigation .header .p3 {
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 42px;
+            font-weight: 700;
+            text-shadow: var(--glow-effect);
+        }
+        
+        #navigation .contain {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        #navigation .contain ul {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            padding: 20px;
+        }
+        
+        #navigation .contain ul li {
+            list-style: none;
+            float: none;
+            width: 100%;
+            height: auto;
+            margin: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        #navigation .contain ul li:hover {
+            transform: translateY(-8px);
+            border-color: var(--accent-color);
+            box-shadow: var(--glow-effect);
+        }
+        
+        #navigation .contain ul li a {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 35px 25px;
+            color: var(--text-primary);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #navigation .contain ul li a img {
+            width: 70px;
+            height: 70px;
+            margin-bottom: 20px;
+            border-radius: 16px;
+            padding: 15px;
+            background: var(--bg-hover);
+            box-shadow: 0 4px 15px var(--shadow-color);
+            filter: drop-shadow(0 0 10px var(--shadow-color));
+        }
+        
+        #navigation .contain ul li:hover a img {
+            transform: scale(1.1);
+        }
+        
+        #navigation .contain ul li a span {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        #navigation .contain ul li.new-card {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(100, 255, 218, 0.05) 100%);
+            border-color: rgba(100, 255, 218, 0.3);
+        }
+        
+        .module-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            text-align: center;
+            line-height: 1.5;
+        }
+        
+        .section-divider {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 30px 20px 10px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .section-divider::before,
+        .section-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-color);
+        }
+        
+        .icon-wrapper {
+            width: 70px;
+            height: 70px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            margin-bottom: 20px;
+            background: var(--bg-hover);
+            box-shadow: 0 4px 15px var(--shadow-color);
+        }
+        
+        .icon-wrapper.dashboard {
+            background: linear-gradient(135deg, rgba(100, 255, 218, 0.2), rgba(83, 211, 248, 0.2));
+        }
+        
+        .icon-wrapper.export {
+            background: linear-gradient(135deg, rgba(255, 107, 157, 0.2), rgba(192, 132, 252, 0.2));
+        }
+        
+        .switch-wrapper-inline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .switch-label-inline {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+        
+        .switch-inline {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+        
+        .switch-inline input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider-inline {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--border-color);
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider-inline:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider-inline {
+            background: var(--accent-gradient);
+        }
+        
+        input:checked + .slider-inline:before {
+            transform: translateX(20px);
+        }
+        
+        .footer-note {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+        
+        .footer-note a {
+            color: var(--accent-color);
+            text-decoration: none;
+        }
+    </style>
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
 </head>
 <body>
-<div id="navigation">
-    <div class="header">
-        <p class="p1">
-            <!--<img src="./images/guohui.png" alt="">-->
-        </p>
-        <p  class="p2"></p>
-        <p  class="p3">旅游大数据展示系统</p>
-    </div>
-    <div class="contain">
-        <ul>
-            <li>
-                <a href="/test" target="_blank">
-                    <img src="../static/before/images/jinrong.png" alt="">
-                    <span>大数据展示</span>
-                </a>
-            </li>
-            <li>
-                <a href="/test2" target="_blank">
-                    <img src="../static/before/images/xinyong.png" alt="">
-                    <span>旅游板块分析-游客</span>
-                </a>
-            </li>
-            <li>
-                <a href="/test33" target="_blank">
-                    <img src="../static/before/images/fengxian.png" alt="">
-                    <span>旅游板块分析-商家</span>
-                </a>
-            </li>
-            <li>
-                <a href="/test4" target="_blank">
-                    <img src="../static/before/images/chanye.png" alt="">
-                    <span>舆情分析</span>
-                </a>
-            </li>
-        </ul>
+    <div class="header-top-bar">
+        <div class="header-top-content">
+            <div class="switch-wrapper-inline">
+                <span class="switch-label-inline">语言:</span>
+                <label class="switch-inline">
+                    <input type="checkbox" id="lang-switch-inline" {{ 'checked' if lang == 'en' else '' }}>
+                    <span class="slider-inline"></span>
+                </label>
+                <span class="switch-label-inline" id="lang-text">{{ 'EN' if lang == 'en' else '中文' }}</span>
+            </div>
+            
+            <div class="switch-wrapper-inline">
+                <span class="switch-label-inline">主题:</span>
+                <label class="switch-inline">
+                    <input type="checkbox" id="theme-switch-inline" {{ 'checked' if theme == 'light' else '' }}>
+                    <span class="slider-inline"></span>
+                </label>
+                <span class="switch-label-inline" id="theme-text">{{ '☀️ 浅色' if theme == 'light' else '🌙 深色' }}</span>
+            </div>
+        </div>
     </div>
 
-</div>
+    <div id="navigation">
+        <div class="header">
+            <p class="p1"></p>
+            <p class="p2"></p>
+            <p class="p3">{{ i18n.site_title }}</p>
+        </div>
+        
+        <div class="section-divider">✨ 新功能</div>
+        
+        <div class="contain">
+            <ul>
+                <li class="new-card">
+                    <a href="/dashboard">
+                        <div class="icon-wrapper dashboard">📈</div>
+                        <span>实时仪表盘<span class="new-feature-badge">NEW</span></span>
+                        <p class="module-desc">核心指标卡片、趋势图、平台对比、交互筛选</p>
+                    </a>
+                </li>
+                <li class="new-card">
+                    <a href="/export">
+                        <div class="icon-wrapper export">📄</div>
+                        <span>数据导出与报告<span class="new-feature-badge">NEW</span></span>
+                        <p class="module-desc">支持PDF和Excel导出，可自定义模块和筛选条件</p>
+                    </a>
+                </li>
+            </ul>
+        </div>
+        
+        <div class="section-divider">📊 数据分析</div>
+        
+        <div class="contain">
+            <ul>
+                <li>
+                    <a href="/test">
+                        <img src="../static/before/images/jinrong.png" alt="">
+                        <span>大数据展示</span>
+                        <p class="module-desc">消费模块分布、全国人流量地图、景区排名</p>
+                    </a>
+                </li>
+                <li>
+                    <a href="/test2">
+                        <img src="../static/before/images/xinyong.png" alt="">
+                        <span>旅游板块分析-游客</span>
+                        <p class="module-desc">游客行为数据分析与可视化</p>
+                    </a>
+                </li>
+                <li>
+                    <a href="/test33">
+                        <img src="../static/before/images/fengxian.png" alt="">
+                        <span>旅游板块分析-商家</span>
+                        <p class="module-desc">商家运营数据统计分析</p>
+                    </a>
+                </li>
+                <li>
+                    <a href="/test4">
+                        <img src="../static/before/images/chanye.png" alt="">
+                        <span>舆情分析</span>
+                        <p class="module-desc">多平台评论情感分析与词云展示</p>
+                    </a>
+                </li>
+            </ul>
+        </div>
+        
+        <div class="footer-note">
+            <p>💡 提示: 点击顶部开关可切换语言(中文/英文)和主题(深色/浅色模式)</p>
+            <p style="margin-top: 10px;">
+                <a href="/dashboard">进入仪表盘</a> | 
+                <a href="/export">导出报告</a> | 
+                <a href="/test">查看大数据</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        var currentLang = '{{ lang }}';
+        var currentTheme = '{{ theme }}';
+        
+        $(document).ready(function() {
+            $('#lang-switch-inline').on('change', function() {
+                var newLang = $(this).is(':checked') ? 'en' : 'zh';
+                $.get('/lang/' + newLang, function() {
+                    location.reload();
+                });
+            });
+            
+            $('#theme-switch-inline').on('change', function() {
+                var newTheme = $(this).is(':checked') ? 'light' : 'dark';
+                $.get('/theme/' + newTheme, function() {
+                    location.reload();
+                });
+            });
+        });
+    </script>
 </body>
-
 </html>
