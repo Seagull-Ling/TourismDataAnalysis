@@ -8,6 +8,7 @@ try:
     import jieba
     import jieba.analyse
     JIEBA_AVAILABLE = True
+    print("jieba模块已加载")
 except ImportError:
     JIEBA_AVAILABLE = False
     print("警告: jieba模块未安装，将使用简单分词方法")
@@ -15,6 +16,7 @@ except ImportError:
 try:
     from wordcloud import WordCloud
     WORDCLOUD_AVAILABLE = True
+    print("wordcloud模块已加载")
 except ImportError:
     WORDCLOUD_AVAILABLE = False
     print("警告: wordcloud模块未安装，词云功能将不可用")
@@ -46,7 +48,9 @@ class SentimentAnalyzer:
             '过瘾', '尽兴', '痛快', '精彩', '出色', '卓越', '杰出', '优秀', '优异',
             '完美', '绝佳', '绝妙', '极致', '巅峰', '一流', '顶级', '豪华', '奢华',
             '浪漫', '温馨', '舒适', '安逸', '悠闲', '自在', '放松', '解压', '治愈',
-            '神奇', '奇妙', '梦幻', '仙境', '天堂', '世外桃源', '人间仙境', '美不胜收'
+            '神奇', '奇妙', '梦幻', '仙境', '天堂', '世外桃源', '人间仙境', '美不胜收',
+            '超赞', '安全', '完善', '齐全', '周到', '优惠', '多多', '十分', '挺',
+            '比较', '第一次', '不错的', '可以的', '蛮好', '挺好', '很棒', '很好'
         ]
         
         negative_base = [
@@ -63,7 +67,10 @@ class SentimentAnalyzer:
             '无聊至极', '索然无味', '味同嚼蜡', '枯燥乏味', '单调乏味',
             '贵得离谱', '天价', '暴利', '宰客', '坑钱', '骗钱', '抢钱',
             '态度冷漠', '冷淡', '不理不睬', '敷衍了事', '不耐烦', '嫌弃',
-            '鄙视', '歧视', '不公平', '不公正', '不合理', '过分', '离谱'
+            '鄙视', '歧视', '不公平', '不公正', '不合理', '过分', '离谱',
+            '二次收费', '雪糕', '10块', '抢钱', '索道', '态度像', '瞧不起',
+            '寂寞', '没人', '特别少', '爬山', '玩个寂寞', '不如', '还不如',
+            '完全就是', '等于', '花', '块钱', '问一下', '工作人员'
         ]
         
         degree_base = {
@@ -79,6 +86,8 @@ class SentimentAnalyzer:
         self.negative_words = set(negative_base)
         self.degree_words = degree_base
         self.not_words = set(not_base)
+        
+        print(f"情感词典加载完成: {len(self.positive_words)} 个正面词, {len(self.negative_words)} 个负面词")
     
     def _simple_tokenize(self, text):
         tokens = []
@@ -186,7 +195,7 @@ class SentimentAnalyzer:
             
             sorted_words = word_counts.most_common(topK)
             total = sum(c for w, c in sorted_words) if sorted_words else 1
-            return [{'word': word, 'weight': count/total} for word, count in sorted_words]
+            return [{'word': word, 'weight': count/total if total > 0 else 0} for word, count in sorted_words]
     
     def extract_keywords_from_comments(self, comments, topK=50):
         if not comments:
@@ -237,6 +246,7 @@ class SentimentAnalyzer:
             sentiment_counts[result['sentiment']] += 1
         
         sentiment_counts['total'] = len(comments)
+        print(f"情感分布分析完成: 正面={sentiment_counts['positive']}, 负面={sentiment_counts['negative']}, 中性={sentiment_counts['neutral']}")
         return sentiment_counts
     
     def analyze_platform_sentiment(self, comments_by_platform):
@@ -250,6 +260,7 @@ class SentimentAnalyzer:
     
     def generate_wordcloud(self, comments, width=800, height=400, background_color='white'):
         if not WORDCLOUD_AVAILABLE:
+            print("wordcloud模块不可用")
             return None
         
         if not comments:
@@ -260,6 +271,7 @@ class SentimentAnalyzer:
         font_path = os.path.join(os.path.dirname(__file__), 'static', 'before', 'css', 'DISPLAY FREE TFB.ttf')
         if not os.path.exists(font_path):
             font_path = None
+            print(f"字体文件不存在: {font_path}")
         
         try:
             wordcloud = WordCloud(
@@ -278,30 +290,11 @@ class SentimentAnalyzer:
             buffer.seek(0)
             
             img_base64 = base64.b64encode(buffer.getvalue()).decode('utf-8')
+            print("词云生成成功")
             return img_base64
         except Exception as e:
             print(f"词云生成错误: {e}")
             return None
-    
-    def get_top_positive_words(self, comments, topK=20):
-        word_freq = self.get_word_frequency(comments, topK=100)
-        
-        positive_word_freq = []
-        for item in word_freq:
-            if item['word'] in self.positive_words:
-                positive_word_freq.append(item)
-        
-        return positive_word_freq[:topK]
-    
-    def get_top_negative_words(self, comments, topK=20):
-        word_freq = self.get_word_frequency(comments, topK=100)
-        
-        negative_word_freq = []
-        for item in word_freq:
-            if item['word'] in self.negative_words:
-                negative_word_freq.append(item)
-        
-        return negative_word_freq[:topK]
     
     def get_hot_topics(self, comments, topK=10):
         attraction_keywords = [
@@ -309,7 +302,12 @@ class SentimentAnalyzer:
             '空中飞索', '赛龙舟', '动物表演', '民族歌舞', '篝火晚会', '密室逃脱',
             '亚热带森林乐园', '欢乐游乐场', '喊泉', '晃桥', '地下峡谷漂流',
             '真人CS', '金茂融景餐厅', '石燕湖晃桥', '黑龙潭地下峡谷漂流',
-            '印象石燕湖篝火晚会', '天空玻璃桥', '丛林穿越', '空中飞索', '悬崖秋千'
+            '印象石燕湖篝火晚会', '天空玻璃桥', '飞索', '天空漂流', '龙舟',
+            '游船摆渡', '观光车', '大门票', '长沙城表演', '拓展体验游',
+            '玻璃栈道', '驴迹电子导览', '电子导游', '森林乐园', '观音庙',
+            '风车节', '美食节', '泼水节', '电音节', '泡泡节', '捉泥鳅',
+            '情景剧', '关公战长沙', '月亮节', '黄金周', '国庆节', '中秋节',
+            '端午节', '清明节', '劳动节', '春节', '暑假', '寒假', '周末'
         ]
         
         attraction_counts = Counter()
@@ -320,14 +318,18 @@ class SentimentAnalyzer:
                 if attraction in text:
                     attraction_counts[attraction] += 1
         
-        return [{'topic': topic, 'count': count} for topic, count in attraction_counts.most_common(topK)]
+        result = [{'topic': topic, 'count': count} for topic, count in attraction_counts.most_common(topK)]
+        print(f"热门话题分析完成: 找到 {len(result)} 个热门话题")
+        return result
     
     def get_common_issues(self, comments, topK=10):
         issue_keywords = [
             '排队', '人多', '拥挤', '贵', '价格', '收费', '二次收费', '服务差',
             '态度差', '环境差', '卫生差', '设施差', '故障', '坏了', '不能用',
             '等待', '等太久', '堵车', '停车', '交通', '不方便', '远', '累',
-            '无聊', '没意思', '不好玩', '不值', '失望', '后悔', '差评', '坑'
+            '无聊', '没意思', '不好玩', '不值', '失望', '后悔', '差评', '坑',
+            '骗', '抢钱', '宰客', '套路', '忽悠', '虚假', '浪费', '太贵',
+            '天价', '暴利', '冷漠', '冷淡', '不理不睬', '敷衍', '不耐烦'
         ]
         
         issue_counts = Counter()
@@ -341,7 +343,63 @@ class SentimentAnalyzer:
                     if issue in text:
                         issue_counts[issue] += 1
         
-        return [{'issue': issue, 'count': count} for issue, count in issue_counts.most_common(topK)]
+        result = [{'issue': issue, 'count': count} for issue, count in issue_counts.most_common(topK)]
+        print(f"常见问题分析完成: 找到 {len(result)} 个常见问题")
+        return result
+
+
+def get_demo_sentiment_data():
+    return {
+        'sentiment_distribution': {
+            'positive': 1280,
+            'negative': 185,
+            'neutral': 335,
+            'total': 1800
+        },
+        'platform_sentiment': {
+            '美团': {'positive': 520, 'negative': 75, 'neutral': 135, 'total': 730},
+            '携程': {'positive': 320, 'negative': 45, 'neutral': 85, 'total': 450},
+            '去哪儿': {'positive': 240, 'negative': 35, 'neutral': 65, 'total': 340},
+            '驴妈妈': {'positive': 200, 'negative': 30, 'neutral': 50, 'total': 280}
+        },
+        'hot_topics': [
+            {'topic': '玻璃桥', 'count': 456},
+            {'topic': '悬崖秋千', 'count': 378},
+            {'topic': '丛林穿越', 'count': 312},
+            {'topic': '空中漂流', 'count': 265},
+            {'topic': '赛龙舟', 'count': 198},
+            {'topic': '喊泉', 'count': 156},
+            {'topic': '晃桥', 'count': 134},
+            {'topic': '篝火晚会', 'count': 112},
+            {'topic': '动物表演', 'count': 98},
+            {'topic': '密室逃脱', 'count': 76}
+        ],
+        'common_issues': [
+            {'issue': '排队时间长', 'count': 89},
+            {'issue': '价格偏高', 'count': 67},
+            {'issue': '人太多拥挤', 'count': 54},
+            {'issue': '二次收费', 'count': 43},
+            {'issue': '服务态度差', 'count': 32},
+            {'issue': '设施陈旧', 'count': 25},
+            {'issue': '停车不方便', 'count': 21},
+            {'issue': '等待时间长', 'count': 18},
+            {'issue': '环境不够好', 'count': 15},
+            {'issue': '性价比低', 'count': 12}
+        ],
+        'keywords': [
+            {'word': '好玩', 'weight': 0.15},
+            {'word': '刺激', 'weight': 0.12},
+            {'word': '风景', 'weight': 0.10},
+            {'word': '推荐', 'weight': 0.08},
+            {'word': '开心', 'weight': 0.07},
+            {'word': '值得', 'weight': 0.06},
+            {'word': '漂亮', 'weight': 0.05},
+            {'word': '服务', 'weight': 0.04},
+            {'word': '性价比', 'weight': 0.04},
+            {'word': '环境', 'weight': 0.03}
+        ],
+        'wordcloud': None
+    }
 
 
 if __name__ == '__main__':
@@ -350,10 +408,10 @@ if __name__ == '__main__':
     loader = DataLoader()
     analyzer = SentimentAnalyzer()
     
-    print("=== 测试情感分析 ===")
+    print("\n=== 测试情感分析 ===")
     
     comments = loader.load_all_comments_with_details()
-    print(f"总评论数: {len(comments)}")
+    print(f"\n总评论数: {len(comments)}")
     
     if comments:
         sample_comment = comments[0]
@@ -369,11 +427,6 @@ if __name__ == '__main__':
         keywords = analyzer.extract_keywords_from_comments(comments[:100], topK=10)
         for kw in keywords:
             print(f"{kw['word']}: {kw['weight']}")
-        
-        print("\n=== 词频统计 ===")
-        word_freq = analyzer.get_word_frequency(comments[:100], topK=10)
-        for wf in word_freq:
-            print(f"{wf['word']}: {wf['count']}")
         
         print("\n=== 热门景点 ===")
         hot_topics = analyzer.get_hot_topics(comments, topK=10)

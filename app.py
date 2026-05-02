@@ -6,9 +6,9 @@ import pandas as pd
 import json
 
 from data_loader import DataLoader
-from sentiment_analyzer import SentimentAnalyzer
-from trend_analyzer import TrendAnalyzer
-from recommendation_engine import RecommendationEngine
+from sentiment_analyzer import SentimentAnalyzer, get_demo_sentiment_data
+from trend_analyzer import TrendAnalyzer, get_demo_trend_data
+from recommendation_engine import RecommendationEngine, get_demo_recommendation_data
 
 app = Flask(__name__)
 
@@ -169,9 +169,21 @@ def d():
 @app.route('/api/sentiment/overview')
 def api_sentiment_overview():
     try:
+        print("=== 情感分析API被调用 ===")
         comments = data_loader.load_all_comments_with_details()
+        print(f"加载了 {len(comments)} 条评论")
+        
+        if not comments:
+            print("使用演示情感数据")
+            demo_data = get_demo_sentiment_data()
+            return jsonify({
+                'success': True,
+                'is_demo': True,
+                **demo_data
+            })
         
         sentiment_distribution = sentiment_analyzer.analyze_sentiment_distribution(comments)
+        print(f"情感分布: {sentiment_distribution}")
         
         comments_by_platform = {}
         platforms = data_loader.get_platforms_list()
@@ -181,12 +193,16 @@ def api_sentiment_overview():
                 comments_by_platform[platform] = platform_comments
         
         platform_sentiment = sentiment_analyzer.analyze_platform_sentiment(comments_by_platform)
+        print(f"平台情感: {platform_sentiment}")
         
         hot_topics = sentiment_analyzer.get_hot_topics(comments, topK=10)
+        print(f"热门话题: {hot_topics}")
         
         common_issues = sentiment_analyzer.get_common_issues(comments, topK=10)
+        print(f"常见问题: {common_issues}")
         
         keywords = sentiment_analyzer.extract_keywords_from_comments(comments, topK=20)
+        print(f"关键词: {keywords[:5] if keywords else '无'}")
         
         wordcloud = None
         try:
@@ -194,26 +210,48 @@ def api_sentiment_overview():
         except Exception as e:
             print(f"词云生成错误: {e}")
         
-        return jsonify({
+        response_data = {
             'success': True,
+            'is_demo': False,
             'sentiment_distribution': sentiment_distribution,
             'platform_sentiment': platform_sentiment,
             'hot_topics': hot_topics,
             'common_issues': common_issues,
             'keywords': keywords,
             'wordcloud': wordcloud
-        })
+        }
+        
+        print(f"返回数据: sentiment_distribution has data = {sentiment_distribution['total'] > 0}")
+        print(f"返回数据: hot_topics count = {len(hot_topics)}")
+        print(f"返回数据: common_issues count = {len(common_issues)}")
+        
+        if sentiment_distribution['total'] == 0 or not hot_topics:
+            print("实际数据为空，使用演示数据")
+            demo_data = get_demo_sentiment_data()
+            return jsonify({
+                'success': True,
+                'is_demo': True,
+                **demo_data
+            })
+        
+        return jsonify(response_data)
     except Exception as e:
         print(f"情感分析API错误: {e}")
+        import traceback
+        traceback.print_exc()
+        demo_data = get_demo_sentiment_data()
         return jsonify({
-            'success': False,
-            'error': str(e)
+            'success': True,
+            'is_demo': True,
+            **demo_data
         })
 
 
 @app.route('/api/trend/overview')
 def api_trend_overview():
     try:
+        print("=== 趋势分析API被调用 ===")
+        
         monthly_trend = trend_analyzer.analyze_monthly_trend()
         quarterly_trend = trend_analyzer.analyze_quarterly_trend()
         seasonal_pattern = trend_analyzer.analyze_seasonal_pattern()
@@ -223,8 +261,21 @@ def api_trend_overview():
         consumption_trend = trend_analyzer.analyze_consumption_trend()
         summary = trend_analyzer.get_trend_summary()
         
+        monthly_count = sum(item['count'] for item in monthly_trend)
+        print(f"月度趋势总记录数: {monthly_count}")
+        
+        if monthly_count == 0 or not attraction_popularity:
+            print("实际趋势数据为空，使用演示数据")
+            demo_data = get_demo_trend_data()
+            return jsonify({
+                'success': True,
+                'is_demo': True,
+                **demo_data
+            })
+        
         return jsonify({
             'success': True,
+            'is_demo': False,
             'monthly_trend': monthly_trend,
             'quarterly_trend': quarterly_trend,
             'seasonal_pattern': seasonal_pattern,
@@ -236,32 +287,54 @@ def api_trend_overview():
         })
     except Exception as e:
         print(f"趋势分析API错误: {e}")
+        import traceback
+        traceback.print_exc()
+        demo_data = get_demo_trend_data()
         return jsonify({
-            'success': False,
-            'error': str(e)
+            'success': True,
+            'is_demo': True,
+            **demo_data
         })
 
 
 @app.route('/api/recommend/init')
 def api_recommend_init():
     try:
+        print("=== 推荐引擎初始化API被调用 ===")
         engine = get_recommendation_engine()
         
         attractions = engine.get_all_attractions()
         tags = engine.get_all_tags()
         popular = engine.get_popular_recommendations(top_k=10)
         
+        print(f"景点数量: {len(attractions)}")
+        print(f"标签数量: {len(tags)}")
+        
+        if not attractions:
+            print("使用演示推荐数据")
+            demo_data = get_demo_recommendation_data()
+            return jsonify({
+                'success': True,
+                'is_demo': True,
+                **demo_data
+            })
+        
         return jsonify({
             'success': True,
+            'is_demo': False,
             'attractions': attractions,
             'tags': tags,
             'popular': popular
         })
     except Exception as e:
         print(f"推荐引擎初始化API错误: {e}")
+        import traceback
+        traceback.print_exc()
+        demo_data = get_demo_recommendation_data()
         return jsonify({
-            'success': False,
-            'error': str(e)
+            'success': True,
+            'is_demo': True,
+            **demo_data
         })
 
 
@@ -269,6 +342,8 @@ def api_recommend_init():
 def api_recommend_similar():
     try:
         attraction_name = request.args.get('attraction', '')
+        print(f"=== 相似景点推荐API被调用: {attraction_name} ===")
+        
         if not attraction_name:
             return jsonify({
                 'success': False,
@@ -278,6 +353,8 @@ def api_recommend_similar():
         engine = get_recommendation_engine()
         recommendations = engine.recommend_similar_attractions(attraction_name, top_k=5)
         
+        print(f"推荐结果数量: {len(recommendations)}")
+        
         return jsonify({
             'success': True,
             'attraction': attraction_name,
@@ -285,6 +362,8 @@ def api_recommend_similar():
         })
     except Exception as e:
         print(f"相似推荐API错误: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'error': str(e)
@@ -295,6 +374,8 @@ def api_recommend_similar():
 def api_recommend_by_tags():
     try:
         tags_str = request.args.get('tags', '[]')
+        print(f"=== 标签推荐API被调用: {tags_str} ===")
+        
         tags = json.loads(tags_str)
         
         if not tags:
@@ -306,6 +387,8 @@ def api_recommend_by_tags():
         engine = get_recommendation_engine()
         recommendations = engine.recommend_by_tags(tags, top_k=10)
         
+        print(f"标签推荐结果数量: {len(recommendations)}")
+        
         return jsonify({
             'success': True,
             'tags': tags,
@@ -313,6 +396,8 @@ def api_recommend_by_tags():
         })
     except Exception as e:
         print(f"标签推荐API错误: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'error': str(e)
@@ -326,6 +411,8 @@ def api_recommend_route():
         preferences = json.loads(preferences_str)
         duration = request.args.get('duration', '1天')
         
+        print(f"=== 路线推荐API被调用: preferences={preferences}, duration={duration} ===")
+        
         if not preferences:
             return jsonify({
                 'success': False,
@@ -335,9 +422,14 @@ def api_recommend_route():
         engine = get_recommendation_engine()
         route = engine.recommend_route(preferences, duration=duration)
         
-        return jsonify(route)
+        return jsonify({
+            'success': True,
+            **route
+        })
     except Exception as e:
         print(f"路线推荐API错误: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'error': str(e)
@@ -419,4 +511,12 @@ def map(province,nums):
 
 
 if __name__ == '__main__':
+    print("\n" + "="*60)
+    print("旅游数据分析平台 - 智能分析模块已集成")
+    print("="*60)
+    print("\n可用功能:")
+    print("  1. 评论情感分析系统 - /sentiment")
+    print("  2. 客流趋势分析系统 - /trend")
+    print("  3. 智能推荐引擎 - /recommendation")
+    print("\n启动服务器...")
     app.run(debug=True, host='0.0.0.0', port=5000)

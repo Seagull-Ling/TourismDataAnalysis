@@ -1,6 +1,5 @@
 import os
 import xlrd
-import pandas as pd
 from collections import Counter
 
 
@@ -14,20 +13,28 @@ class DataLoader:
         self.templates_dir = os.path.join(self.base_dir, 'templates')
         self.txt_dir = os.path.join(self.templates_dir, 'txt')
         self.xls_dir = os.path.join(self.templates_dir, 'xls')
+        
+        print(f"数据加载器初始化完成")
+        print(f"基础目录: {self.base_dir}")
+        print(f"XLS目录: {self.xls_dir}")
+        print(f"TXT目录: {self.txt_dir}")
     
     def load_comments_from_txt(self, file_path):
         comments = []
         if os.path.exists(file_path):
-            with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                lines = f.readlines()
-                for line in lines:
-                    line = line.strip()
-                    if line:
-                        comments.append(line)
+            try:
+                with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+                    lines = f.readlines()
+                    for line in lines:
+                        line = line.strip()
+                        if line and len(line) > 2:
+                            comments.append(line)
+            except Exception as e:
+                print(f"读取TXT文件错误 {file_path}: {e}")
         return comments
     
-    def load_all_comments(self):
-        all_comments = {}
+    def load_all_comments_from_txt(self):
+        all_comments = []
         
         platforms = {
             '美团': os.path.join(self.txt_dir, '美团.txt'),
@@ -38,7 +45,14 @@ class DataLoader:
         
         for platform, file_path in platforms.items():
             comments = self.load_comments_from_txt(file_path)
-            all_comments[platform] = comments
+            print(f"从 {platform} 加载了 {len(comments)} 条评论")
+            for comment in comments:
+                all_comments.append({
+                    'platform': platform,
+                    'comment': comment,
+                    'star': 5.0,
+                    'comment_time': None
+                })
         
         return all_comments
     
@@ -55,67 +69,19 @@ class DataLoader:
                         if comment and isinstance(comment, str) and comment.strip():
                             comments.append(comment.strip())
             except Exception as e:
-                print(f"Error reading {file_path}: {e}")
+                print(f"读取XLS文件错误 {file_path}: {e}")
         
         return comments
     
     def load_all_comments_with_details(self):
-        all_comments = []
+        all_comments = self.load_all_comments_from_txt()
         
-        xls_files = {
-            '美团': os.path.join(self.xls_dir, 'comment_美团.xls'),
-            '携程': os.path.join(self.xls_dir, 'comment_携程.xls'),
-            '去哪儿网': os.path.join(self.xls_dir, 'comment_去哪儿网.xls'),
-            '驴妈妈': os.path.join(self.xls_dir, 'comment_驴妈妈.xls')
-        }
-        
-        for platform, file_path in xls_files.items():
-            if os.path.exists(file_path):
-                try:
-                    wb = xlrd.open_workbook(file_path)
-                    ws = wb.sheet_by_index(0)
-                    
-                    for row_idx in range(1, ws.nrows):
-                        row_data = ws.row_values(row_idx)
-                        if len(row_data) >= 3:
-                            comment = row_data[2]
-                            star = row_data[1] if len(row_data) > 1 else None
-                            comment_time = row_data[3] if len(row_data) > 3 else None
-                            
-                            if comment and isinstance(comment, str) and comment.strip():
-                                all_comments.append({
-                                    'platform': platform,
-                                    'comment': comment.strip(),
-                                    'star': star,
-                                    'comment_time': comment_time
-                                })
-                except Exception as e:
-                    print(f"Error reading {file_path}: {e}")
+        if not all_comments:
+            print("警告: 没有加载到任何评论数据!")
+        else:
+            print(f"总共加载了 {len(all_comments)} 条评论")
         
         return all_comments
-    
-    def load_order_data(self):
-        order_data = {}
-        
-        xls_files = {
-            '团队预定订单数据': os.path.join(self.xls_dir, '团队预定订单数据.xls'),
-            '团队预定订单旅游板块明细数据': os.path.join(self.xls_dir, '团队预定订单旅游板块明细数据.xls'),
-            '团队预定订单餐饮板块明细数据': os.path.join(self.xls_dir, '团队预定订单餐饮板块明细数据.xls'),
-            '团队预定订单会议板块明细数据': os.path.join(self.xls_dir, '团队预定订单会议板块明细数据.xls'),
-            '团队预定订单拓展培训板块明细数据': os.path.join(self.xls_dir, '团队预定订单拓展培训板块明细数据.xls'),
-            '团队结算明细': os.path.join(self.xls_dir, '团队结算明细.xls'),
-            '团队结算支付明细': os.path.join(self.xls_dir, '团队结算支付明细.xls')
-        }
-        
-        for name, file_path in xls_files.items():
-            if os.path.exists(file_path):
-                try:
-                    df = pd.read_excel(file_path)
-                    order_data[name] = df
-                except Exception as e:
-                    print(f"Error reading {file_path}: {e}")
-        
-        return order_data
     
     def load_tourism_data(self):
         file_path = os.path.join(self.xls_dir, '团队预定订单旅游板块明细数据.xls')
@@ -130,8 +96,10 @@ class DataLoader:
                 for row_idx in range(1, ws.nrows):
                     row_data = ws.row_values(row_idx)
                     data.append(dict(zip(headers, row_data)))
+                
+                print(f"加载了 {len(data)} 条旅游订单数据")
             except Exception as e:
-                print(f"Error reading {file_path}: {e}")
+                print(f"读取旅游数据错误: {e}")
         
         return data
     
@@ -148,8 +116,10 @@ class DataLoader:
                 for row_idx in range(1, ws.nrows):
                     row_data = ws.row_values(row_idx)
                     data.append(dict(zip(headers, row_data)))
+                
+                print(f"加载了 {len(data)} 条结算数据")
             except Exception as e:
-                print(f"Error reading {file_path}: {e}")
+                print(f"读取结算数据错误: {e}")
         
         return data
     
@@ -159,25 +129,37 @@ class DataLoader:
         attractions = Counter()
         for item in tourism_data:
             if 'TICKETGROUP_NAME' in item and item['TICKETGROUP_NAME']:
-                attractions[item['TICKETGROUP_NAME']] += 1
+                name = str(item['TICKETGROUP_NAME'])
+                if name and name != 'TICKETGROUP_NAME':
+                    attractions[name] += 1
         
-        return [{'name': name, 'count': count} for name, count in attractions.most_common()]
+        result = [{'name': name, 'count': count} for name, count in attractions.most_common()]
+        print(f"获取了 {len(result)} 个景点")
+        return result
     
     def get_platforms_list(self):
-        return ['美团', '携程', '去哪儿网', '驴妈妈']
+        return ['美团', '携程', '去哪儿', '驴妈妈']
 
 
 if __name__ == '__main__':
     loader = DataLoader()
     
-    print("=== 测试数据加载 ===")
+    print("\n=== 测试数据加载 ===")
     
     comments = loader.load_all_comments_with_details()
-    print(f"总评论数: {len(comments)}")
+    print(f"\n总评论数: {len(comments)}")
+    
+    if comments:
+        print(f"\n样本评论:")
+        for i, c in enumerate(comments[:5]):
+            print(f"{i+1}. [{c['platform']}] {c['comment'][:50]}...")
     
     attractions = loader.get_attractions_list()
-    print(f"热门景点数: {len(attractions)}")
-    print(f"前5个景点: {attractions[:5]}")
+    print(f"\n热门景点数: {len(attractions)}")
+    if attractions:
+        print(f"前5个景点:")
+        for a in attractions[:5]:
+            print(f"  - {a['name']}: {a['count']}")
     
     platforms = loader.get_platforms_list()
-    print(f"平台列表: {platforms}")
+    print(f"\n平台列表: {platforms}")
