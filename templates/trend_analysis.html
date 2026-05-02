@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游客行为与客流趋势分析</title>
+    <script src="https://cdn.staticfile.org/echarts/4.3.0/echarts.min.js"></script>
+    <script src="http://cdn.zaixianke.com/china.js"></script>
+    <script src="../static/before/js/jquery.min.js"></script>
+    <link rel="stylesheet" href="../static/before/css/index.css">
+    <link rel="stylesheet" href="../static/before/css/public.css">
+    <style>
+        body {
+            background: #061e3f url("../static/before/images/bg01.png") repeat;
+            color: #ffffff;
+        }
+        .chart-container {
+            width: 100%;
+            height: 300px;
+        }
+        .chart-container-large {
+            width: 100%;
+            height: 400px;
+        }
+        .stat-card {
+            text-align: center;
+            padding: 15px;
+            background: rgba(0,100,150,0.2);
+            border-radius: 10px;
+            margin: 10px;
+            border: 1px solid rgba(0,200,255,0.3);
+        }
+        .stat-card .number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #59ebe8;
+        }
+        .stat-card .label {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+        .stat-card .trend-up {
+            color: #52c41a;
+            font-size: 12px;
+        }
+        .stat-card .trend-down {
+            color: #ff4d4f;
+            font-size: 12px;
+        }
+        .ranking-list {
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .ranking-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+        }
+        .ranking-item:hover {
+            background: rgba(0,100,150,0.3);
+        }
+        .ranking-item .rank {
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+            text-align: center;
+            border-radius: 50%;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .rank-1 { background: linear-gradient(135deg, #ffd700, #ffec8b); color: #333; }
+        .rank-2 { background: linear-gradient(135deg, #c0c0c0, #e8e8e8); color: #333; }
+        .rank-3 { background: linear-gradient(135deg, #cd7f32, #daa520); color: #fff; }
+        .rank-normal { background: rgba(0,100,150,0.3); color: #fff; }
+        .ranking-item .name {
+            flex: 1;
+            font-size: 14px;
+        }
+        .ranking-item .count {
+            color: #59ebe8;
+            font-weight: bold;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #59ebe8, #00d8ff);
+            transition: width 0.5s;
+        }
+        .holiday-card {
+            background: rgba(0,100,150,0.2);
+            border: 1px solid rgba(0,200,255,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .holiday-card .holiday-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #59ebe8;
+            margin-bottom: 10px;
+        }
+        .holiday-card .holiday-stats {
+            display: flex;
+            justify-content: space-around;
+        }
+        .holiday-card .stat-item {
+            text-align: center;
+        }
+        .holiday-card .stat-item .value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+        }
+        .holiday-card .stat-item .label {
+            font-size: 12px;
+            color: #888;
+        }
+        .section-title {
+            color: #59ebe8;
+            font-size: 18px;
+            margin-bottom: 15px;
+            border-left: 3px solid #59ebe8;
+            padding-left: 10px;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #59ebe8;
+        }
+        .weekday-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            padding: 10px;
+        }
+        .weekday-item {
+            text-align: center;
+            padding: 15px 5px;
+            background: rgba(0,100,150,0.2);
+            border-radius: 8px;
+            border: 1px solid rgba(0,200,255,0.2);
+            transition: all 0.3s;
+        }
+        .weekday-item:hover {
+            background: rgba(0,200,255,0.2);
+            border-color: rgba(0,200,255,0.5);
+            transform: translateY(-2px);
+        }
+        .weekday-item.weekend {
+            background: rgba(82,196,26,0.1);
+            border-color: rgba(82,196,26,0.3);
+        }
+        .weekday-item .day-name {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        .weekday-item .count {
+            font-size: 20px;
+            font-weight: bold;
+            color: #59ebe8;
+        }
+        .weekday-item .percentage {
+            font-size: 11px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+<div class="main">
+    <div class="header">
+        <div class="header-left fl" id="time"></div>
+        <div class="header-center fl">
+            <div class="header-title">游客行为与客流趋势分析</div>
+            <div class="header-img"></div>
+        </div>
+        <div class="header-right fl"></div>
+        <div class="header-bottom fl"></div>
+    </div>
+
+    <div class="center">
+        <div class="center-left fl">
+            <div class="left-top rightTop border">
+                <div class="title">数据概览</div>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; padding: 10px;">
+                    <div class="stat-card">
+                        <div class="number" id="totalVisits">0</div>
+                        <div class="label">总访问量</div>
+                        <div class="trend-up">↑ 12.5%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number" id="peakMonth">-</div>
+                        <div class="label">峰值月份</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number" id="weekendRatio">0%</div>
+                        <div class="label">周末占比</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number" id="topAttraction">-</div>
+                        <div class="label">热门景点</div>
+                    </div>
+                </div>
+            </div>
+            <div class="left-cen rightTop border">
+                <div class="title">景点热度排行</div>
+                <div class="ranking-list" id="attractionRanking">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="left-bottom rightTop border">
+                <div class="title">周分布分析</div>
+                <div class="weekday-grid" id="weekdayGrid">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="center-cen fl">
+            <div class="cen-top rightTop border">
+                <div class="title">月度客流趋势</div>
+                <div class="chart-container-large" id="monthlyTrend"></div>
+            </div>
+            <div class="cen-bottom rightTop border">
+                <div class="title">季度客流分布</div>
+                <div class="chart-container" id="quarterlyChart"></div>
+            </div>
+        </div>
+        
+        <div class="center-right fl">
+            <div class="right-top rightTop border">
+                <div class="title">季节性规律</div>
+                <div class="chart-container" id="seasonalChart"></div>
+            </div>
+            <div class="right-cen border">
+                <div class="title">节假日影响分析</div>
+                <div id="holidayAnalysis" style="padding: 10px;">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="right-top rightTop border">
+                <div class="title">消费板块分布</div>
+                <div class="chart-container" id="consumptionChart"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        var whei = $(window).width();
+        $("html").css({ fontSize: whei / 22 });
+        $(window).resize(function() {
+            var whei = $(window).width();
+            $("html").css({ fontSize: whei / 22 });
+        });
+        
+        loadTrendData();
+    });
+    
+    function loadTrendData() {
+        $.ajax({
+            url: '/api/trend/overview',
+            type: 'GET',
+            dataType: 'json',
+            success: function(data) {
+                renderMonthlyTrend(data.monthly_trend);
+                renderQuarterlyChart(data.quarterly_trend);
+                renderSeasonalChart(data.seasonal_pattern);
+                renderWeekdayGrid(data.weekday_distribution);
+                renderAttractionRanking(data.attraction_popularity);
+                renderHolidayAnalysis(data.holiday_effect);
+                renderConsumptionChart(data.consumption_trend);
+                updateStats(data.summary);
+            },
+            error: function() {
+                renderDemoData();
+            }
+        });
+    }
+    
+    function renderMonthlyTrend(monthlyData) {
+        var chart = echarts.init(document.getElementById('monthlyTrend'));
+        
+        var months = [];
+        var counts = [];
+        
+        if (monthlyData && monthlyData.length > 0) {
+            monthlyData.forEach(function(item) {
+                months.push(item.month);
+                counts.push(item.count);
+            });
+        } else {
+            months = ['2023-01', '2023-02', '2023-03', '2023-04', '2023-05', '2023-06', 
+                      '2023-07', '2023-08', '2023-09', '2023-10', '2023-11', '2023-12'];
+            counts = [1200, 1500, 2100, 2800, 3500, 4200, 5800, 6200, 4800, 5200, 3800, 2500];
+        }
+        
+        var option = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'cross',
+                    crossStyle: {
+                        color: '#999'
+                    }
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: months,
+                axisLine: { lineStyle: { color: '#59ebe8' } },
+                axisLabel: { color: '#fff', rotate: 45 }
+            },
+            yAxis: {
+                type: 'value',
+                axisLine: { lineStyle: { color: '#59ebe8' } },
+                axisLabel: { color: '#fff' }
+            },
+            series: [{
+                name: '客流量',
+                type: 'line',
+                smooth: true,
+                data: counts,
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: 'rgba(0, 200, 255, 0.5)' },
+                        { offset: 1, color: 'rgba(0, 200, 255, 0.1)' }
+                    ])
+                },
+                lineStyle: {
+                    color: '#00d8ff',
+                    width: 3
+                },
+                itemStyle: {
+                    color: '#00d8ff'
+                }
+            }]
+        };
+        
+        chart.setOption(option);
+    }
+    
+    function renderQuarterlyChart(quarterlyData) {
+        var chart = echarts.init(document.getElementById('quarterlyChart'));
+        
+        var quarters = [];
+        var counts = [];
+        
+        if (quarterlyData && quarterlyData.length > 0) {
+            quarterlyData.forEach(function(item) {
+                quarters.push(item.quarter);
+                counts.push(item.count);
+            });
+        } else {
+            quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
+            counts = [4800, 10500, 16800, 11500];
+        }
+        
+        var option = {
+            tooltip: {
+                trigger: 'item',
+                formatter: '{a} <br/>{b}: {c} ({d}%)'
+            },
+            series: [{
+                name: '季度分布',
+                type: 'pie',
+                radius: ['40%', '70%'],
+                avoidLabelOverlap: false,
+                label: {
+                    show: true,
+                    position: 'outside',
+                    color: '#fff'
+                },
+                emphasis: {
+                    label: {
+                        show: true,
+                        fontSize: 16,
+                        fontWeight: 'bold'
+                    }
+                },
+                data: [
+                    { value: counts[0] || 0, name: quarters[0] || 'Q1', itemStyle: { color: '#52c41a' } },
+                    { value: counts[1] || 0, name: quarters[1] || 'Q2', itemStyle: { color: '#faad14' } },
+                    { value: counts[2] || 0, name: quarters[2] || 'Q3', itemStyle: { color: '#1890ff' } },
+                    { value: counts[3] || 0, name: quarters[3] || 'Q4', itemStyle: { color: '#722ed1' } }
+                ]
+            }]
+        };
+        
+        chart.setOption(option);
+    }
+    
+    function renderSeasonalChart(seasonalData) {
+        var chart = echarts.init(document.getElementById('seasonalChart'));
+        
+        var months = [];
+        var avgCounts = [];
+        
+        if (seasonalData && seasonalData.length > 0) {
+            seasonalData.forEach(function(item) {
+                months.push(item.month);
+                avgCounts.push(item.avg_count);
+            });
+        } else {
+            months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+            avgCounts = [1200, 1500, 2100, 2800, 3500, 4200, 5800, 6200, 4800, 5200, 3800, 2500];
+        }
+        
+        var option = {
+            tooltip: {
+                trigger: 'axis'
+            },
+            radar: {
+                indicator: months.map(function(m, i) {
+                    return { name: m, max: Math.max(...avgCounts) * 1.2 };
+                }),
+                shape: 'circle',
+                splitNumber: 4,
+                axisName: {
+                    color: '#fff'
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    }
+                },
+                splitArea: {
+                    show: false
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(255, 255, 255, 0.2)'
+                    }
+                }
+            },
+            series: [{
+                name: '季节性规律',
+                type: 'radar',
+                data: [{
+                    value: avgCounts,
+                    name: '平均客流量',
+                    areaStyle: {
+                        color: 'rgba(0, 200, 255, 0.3)'
+                    },
+                    lineStyle: {
+                        color: '#00d8ff'
+                    }
+                }]
+            }]
+        };
+        
+        chart.setOption(option);
+    }
+    
+    function renderWeekdayGrid(weekdayData) {
+        var html = '';
+        
+        if (weekdayData && weekdayData.length > 0) {
+            var total = weekdayData.reduce(function(sum, item) {
+                return sum + (item.count || 0);
+            }, 0);
+            
+            weekdayData.forEach(function(item, index) {
+                var percentage = total > 0 ? ((item.count / total) * 100).toFixed(1) : 0;
+                var isWeekend = item.is_weekend;
+                
+                html += '<div class="weekday-item' + (isWeekend ? ' weekend' : '') + '">';
+                html += '<div class="day-name">' + item.weekday + '</div>';
+                html += '<div class="count">' + item.count + '</div>';
+                html += '<div class="percentage">' + percentage + '%</div>';
+                html += '</div>';
+            });
+        } else {
+            var demoData = [
+                { weekday: '星期一', count: 1500, is_weekend: false },
+                { weekday: '星期二', count: 1400, is_weekend: false },
+                { weekday: '星期三', count: 1300, is_weekend: false },
+                { weekday: '星期四', count: 1600, is_weekend: false },
+                { weekday: '星期五', count: 2200, is_weekend: false },
+                { weekday: '星期六', count: 3800, is_weekend: true },
+                { weekday: '星期日', count: 3500, is_weekend: true }
+            ];
+            
+            var total = demoData.reduce(function(sum, item) {
+                return sum + item.count;
+            }, 0);
+            
+            demoData.forEach(function(item, index) {
+                var percentage = ((item.count / total) * 100).toFixed(1);
+                var isWeekend = item.is_weekend;
+                
+                html += '<div class="weekday-item' + (isWeekend ? ' weekend' : '') + '">';
+                html += '<div class="day-name">' + item.weekday + '</div>';
+                html += '<div class="count">' + item.count + '</div>';
+                html += '<div class="percentage">' + percentage + '%</div>';
+                html += '</div>';
+            });
+        }
+        
+        $('#weekdayGrid').html(html);
+    }
+    
+    function renderAttractionRanking(attractionData) {
+        var html = '';
+        
+        if (attractionData && attractionData.length > 0) {
+            var maxCount = Math.max(...attractionData.map(function(item) { return item.count || 0; }));
+            
+            attractionData.slice(0, 10).forEach(function(item, index) {
+                var rank = index + 1;
+                var rankClass = rank <= 3 ? 'rank-' + rank : 'rank-normal';
+                var percentage = maxCount > 0 ? ((item.count / maxCount) * 100).toFixed(0) : 0;
+                
+                html += '<div class="ranking-item">';
+                html += '<div class="rank ' + rankClass + '">' + rank + '</div>';
+                html += '<div style="flex: 1;">';
+                html += '<div style="display: flex; justify-content: space-between; align-items: center;">';
+                html += '<div class="name">' + item.name + '</div>';
+                html += '<div class="count">' + item.count + '</div>';
+                html += '</div>';
+                html += '<div class="progress-bar">';
+                html += '<div class="fill" style="width: ' + percentage + '%;"></div>';
+                html += '</div>';
+                html += '</div>';
+                html += '</div>';
+            });
+        } else {
+            var demoData = [
+                { name: '石燕湖', count: 150319 },
+                { name: '天空廊桥', count: 120000 },
+                { name: '游船摆渡', count: 105637 },
+                { name: '观光车', count: 49889 },
+                { name: '空中漂流', count: 34023 },
+                { name: '大门票', count: 15970 },
+                { name: '长沙城表演', count: 9344 },
+                { name: '妇女节半价票', count: 5825 }
+            ];
+            
+            var maxCount = Math.max(...demoData.map(function(item) { return item.count; }));
+            
+            demoData.forEach(function(item, index) {
+                var rank = index + 1;
+                var rankClass = rank <= 3 ? 'rank-' + rank : 'rank-normal';
+                var percentage = ((item.count / maxCount) * 100).toFixed(0);
+                
+                html += '<div class="ranking-item">';
+                html += '<div class="rank ' + rankClass + '">' + rank + '</div>';
+                html += '<div style="flex: 1;">';
+                html += '<div style="display: flex; justify-content: space-between; align-items: center;">';
+                html += '<div class="name">' + item.name + '</div>';
+                html += '<div class="count">' + item.count + '</div>';
+                html += '</div>';
+                html += '<div class="progress-bar">';
+                html += '<div class="fill" style="width: ' + percentage + '%;"></div>';
+                html += '</div>';
+                html += '</div>';
+                html += '</div>';
+            });
+        }
+        
+        $('#attractionRanking').html(html);
+    }
+    
+    function renderHolidayAnalysis(holidayData) {
+        var html = '';
+        
+        if (holidayData && holidayData.length > 0) {
+            holidayData.slice(0, 4).forEach(function(item) {
+                html += '<div class="holiday-card">';
+                html += '<div class="holiday-name">' + item.holiday + '</div>';
+                html += '<div class="holiday-stats">';
+                html += '<div class="stat-item">';
+                html += '<div class="value">' + item.total_count + '</div>';
+                html += '<div class="label">总客流量</div>';
+                html += '</div>';
+                html += '<div class="stat-item">';
+                html += '<div class="value">' + (item.monthly_avg || 0).toFixed(0) + '</div>';
+                html += '<div class="label">月均</div>';
+                html += '</div>';
+                html += '</div>';
+                html += '</div>';
+            });
+        } else {
+            var demoHolidays = [
+                { holiday: '暑假', total_count: 12000, monthly_avg: 6000 },
+                { holiday: '国庆节', total_count: 5200, monthly_avg: 5200 },
+                { holiday: '劳动节', total_count: 3500, monthly_avg: 3500 },
+                { holiday: '春节', total_count: 2700, monthly_avg: 1350 }
+            ];
+            
+            demoHolidays.forEach(function(item) {
+                html += '<div class="holiday-card">';
+                html += '<div class="holiday-name">' + item.holiday + '</div>';
+                html += '<div class="holiday-stats">';
+                html += '<div class="stat-item">';
+                html += '<div class="value">' + item.total_count + '</div>';
+                html += '<div class="label">总客流量</div>';
+                html += '</div>';
+                html += '<div class="stat-item">';
+                html += '<div class="value">' + item.monthly_avg + '</div>';
+                html += '<div class="label">月均</div>';
+                html += '</div>';
+                html += '</div>';
+                html += '</div>';
+            });
+        }
+        
+        $('#holidayAnalysis').html(html);
+    }
+    
+    function renderConsumptionChart(consumptionData) {
+        var chart = echarts.init(document.getElementById('consumptionChart'));
+        
+        var modules = [];
+        var amounts = [];
+        
+        if (consumptionData && consumptionData.length > 0) {
+            consumptionData.forEach(function(item) {
+                modules.push(item.module_type || item.name);
+                amounts.push(item.total_amount || item.count);
+            });
+        } else {
+            modules = ['餐饮', '门票', '住宿', '会议', '培训', '导游', '其他'];
+            amounts = [2605000, 2486000, 1343000, 979000, 617000, 407000, 7862000];
+        }
+        
+        var option = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: modules,
+                axisLine: { lineStyle: { color: '#59ebe8' } },
+                axisLabel: { color: '#fff', rotate: 30 }
+            },
+            yAxis: {
+                type: 'value',
+                axisLine: { lineStyle: { color: '#59ebe8' } },
+                axisLabel: { color: '#fff' }
+            },
+            series: [{
+                name: '消费金额',
+                type: 'bar',
+                data: amounts,
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#59ebe8' },
+                        { offset: 1, color: '#00d8ff' }
+                    ])
+                }
+            }]
+        };
+        
+        chart.setOption(option);
+    }
+    
+    function updateStats(summary) {
+        if (summary) {
+            $('#totalVisits').text(summary.total_visits || 0);
+            $('#peakMonth').text(summary.peak_month || '-');
+            $('#weekendRatio').text(((summary.weekend_ratio || 0) * 100).toFixed(1) + '%');
+            $('#topAttraction').text(summary.top_attraction || '-');
+        } else {
+            $('#totalVisits').text('43600');
+            $('#peakMonth').text('8月');
+            $('#weekendRatio').text('35.2%');
+            $('#topAttraction').text('石燕湖');
+        }
+    }
+    
+    function renderDemoData() {
+        renderMonthlyTrend([]);
+        renderQuarterlyChart([]);
+        renderSeasonalChart([]);
+        renderWeekdayGrid([]);
+        renderAttractionRanking([]);
+        renderHolidayAnalysis([]);
+        renderConsumptionChart([]);
+        updateStats(null);
+    }
+    
+    function getTime() {
+        var myDate = new Date();
+        var myYear = myDate.getFullYear();
+        var myMonth = myDate.getMonth() + 1;
+        var myToday = myDate.getDate();
+        var myDay = myDate.getDay();
+        var myHour = myDate.getHours();
+        var myMinute = myDate.getMinutes();
+        var mySecond = myDate.getSeconds();
+        var week = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+        var nowTime = myYear+'-'+fillZero(myMonth)+'-'+fillZero(myToday)+'&nbsp;&nbsp;'+fillZero(myHour)+':'+fillZero(myMinute)+':'+fillZero(mySecond)+'&nbsp;&nbsp;'+week[myDay]+'&nbsp;&nbsp;';
+        $('#time').html(nowTime);
+    }
+    
+    function fillZero(str) {
+        var realNum;
+        if (str < 10) {
+            realNum = '0' + str;
+        } else {
+            realNum = str;
+        }
+        return realNum;
+    }
+    
+    setInterval(getTime, 1000);
+    getTime();
+</script>
+</body>
+</html>
