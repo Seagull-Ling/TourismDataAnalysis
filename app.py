@@ -13,6 +13,13 @@ app.secret_key = 'tourism_data_analysis_secret_key_2024'
 DEFAULT_LANG = 'zh'
 DEFAULT_THEME = 'dark'
 
+@app.context_processor
+def inject_global_vars():
+    return {
+        'now': datetime.now,
+        'datetime': datetime,
+    }
+
 def get_preferences():
     lang = request.cookies.get('lang', session.get('lang', DEFAULT_LANG))
     theme = request.cookies.get('theme', session.get('theme', DEFAULT_THEME))
