@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="{{ theme }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ i18n.site_title }} - {{ i18n.export_report }}</title>
+    <link rel="stylesheet" href="/static/css/theme.css">
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">📊</div>
+                    <h1 class="logo-title">{{ i18n.site_title }}</h1>
+                </div>
+                
+                <nav class="nav-menu">
+                    <a href="/" class="nav-item">
+                        <span>🏠</span>
+                        <span>{{ i18n.navigation }}</span>
+                    </a>
+                    <a href="/dashboard" class="nav-item">
+                        <span>📈</span>
+                        <span>{{ i18n.dashboard }}</span>
+                    </a>
+                    <a href="/test" class="nav-item">
+                        <span>📉</span>
+                        <span>{{ i18n.bigdata_display }}</span>
+                    </a>
+                    <a href="/export" class="nav-item active">
+                        <span>📄</span>
+                        <span>{{ i18n.export_report }}</span>
+                    </a>
+                </nav>
+                
+                <div class="header-controls">
+                    <div class="switch-wrapper">
+                        <span class="switch-label">{{ i18n.language }}:</span>
+                        <label class="switch">
+                            <input type="checkbox" id="lang-switch" {{ 'checked' if lang == 'en' else '' }}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="switch-wrapper">
+                        <span class="switch-label">{{ i18n.theme }}:</span>
+                        <label class="switch">
+                            <input type="checkbox" id="theme-switch" {{ 'checked' if theme == 'light' else '' }}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">{{ i18n.export_title }}</h1>
+                    <p class="page-subtitle">支持 PDF 和 Excel 两种格式的报告导出，可自定义导出内容和筛选条件</p>
+                </div>
+            </div>
+
+            <div class="export-section">
+                <h3 class="export-section-title">{{ i18n.export_format }}</h3>
+                <div class="export-options">
+                    <div class="option-group">
+                        <h4 class="option-group-title">选择导出格式</h4>
+                        <div class="option-items">
+                            <label class="option-item selected" data-format="excel">
+                                <input type="radio" name="export-format" value="excel" checked>
+                                <span class="option-label">📊 {{ i18n.export_excel }}</span>
+                            </label>
+                            <label class="option-item" data-format="pdf">
+                                <input type="radio" name="export-format" value="pdf">
+                                <span class="option-label">📄 {{ i18n.export_pdf }}</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="option-group">
+                        <h4 class="option-group-title">{{ i18n.export_module }}</h4>
+                        <div class="option-items">
+                            <label class="option-item">
+                                <input type="checkbox" name="export-module" value="overview" checked>
+                                <span class="option-label">📈 {{ i18n.module_overview }}</span>
+                            </label>
+                            <label class="option-item">
+                                <input type="checkbox" name="export-module" value="tourism" checked>
+                                <span class="option-label">🏞️ {{ i18n.module_tourism }}</span>
+                            </label>
+                            <label class="option-item">
+                                <input type="checkbox" name="export-module" value="comments" checked>
+                                <span class="option-label">💬 {{ i18n.module_comments }}</span>
+                            </label>
+                            <label class="option-item">
+                                <input type="checkbox" name="export-module" value="trend">
+                                <span class="option-label">📉 {{ i18n.module_trend }}</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="option-group">
+                        <h4 class="option-group-title">{{ i18n.time_range }}</h4>
+                        <div class="option-items">
+                            <label class="option-item selected" data-range="7">
+                                <input type="radio" name="time-range" value="7">
+                                <span class="option-label">{{ i18n.last_7_days }}</span>
+                            </label>
+                            <label class="option-item" data-range="30">
+                                <input type="radio" name="time-range" value="30" checked>
+                                <span class="option-label">{{ i18n.last_30_days }}</span>
+                            </label>
+                            <label class="option-item" data-range="90">
+                                <input type="radio" name="time-range" value="90">
+                                <span class="option-label">{{ i18n.last_90_days }}</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="option-group">
+                        <h4 class="option-group-title">{{ i18n.platform_filter }}</h4>
+                        <div class="option-items">
+                            <label class="option-item selected" data-platform="">
+                                <input type="radio" name="platform-filter" value="" checked>
+                                <span class="option-label">🌐 {{ i18n.all_platforms }}</span>
+                            </label>
+                            <label class="option-item" data-platform="美团">
+                                <input type="radio" name="platform-filter" value="美团">
+                                <span class="option-label">🎯 美团</span>
+                            </label>
+                            <label class="option-item" data-platform="携程">
+                                <input type="radio" name="platform-filter" value="携程">
+                                <span class="option-label">✈️ 携程</span>
+                            </label>
+                            <label class="option-item" data-platform="去哪儿网">
+                                <input type="radio" name="platform-filter" value="去哪儿网">
+                                <span class="option-label">🗺️ 去哪儿网</span>
+                            </label>
+                            <label class="option-item" data-platform="驴妈妈">
+                                <input type="radio" name="platform-filter" value="驴妈妈">
+                                <span class="option-label">🐴 驴妈妈</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="export-section">
+                <h3 class="export-section-title">报告预览信息</h3>
+                <div class="cards-grid" style="margin-bottom: 0;">
+                    <div class="metric-card" style="padding: 20px;">
+                        <div class="metric-header">
+                            <span class="metric-label">导出格式</span>
+                            <div class="metric-icon revenue" id="preview-format-icon">📊</div>
+                        </div>
+                        <div class="metric-value" id="preview-format" style="font-size: 18px;">Excel 数据</div>
+                        <div class="metric-trend">
+                            <span class="status-badge info">包含统计明细、汇总表和原始数据</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card" style="padding: 20px;">
+                        <div class="metric-header">
+                            <span class="metric-label">已选模块</span>
+                            <div class="metric-icon visitors">📋</div>
+                        </div>
+                        <div class="metric-value" id="preview-modules" style="font-size: 18px;">4 个模块</div>
+                        <div class="metric-trend" id="preview-module-list">
+                            <span class="status-badge positive">概览、旅游、评论、趋势</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card" style="padding: 20px;">
+                        <div class="metric-header">
+                            <span class="metric-label">时间范围</span>
+                            <div class="metric-icon comments">📅</div>
+                        </div>
+                        <div class="metric-value" id="preview-time" style="font-size: 18px;">最近 30 天</div>
+                        <div class="metric-trend">
+                            <span class="status-badge info" id="preview-platform">全部平台</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card" style="padding: 20px;">
+                        <div class="metric-header">
+                            <span class="metric-label">预计大小</span>
+                            <div class="metric-icon rating">📁</div>
+                        </div>
+                        <div class="metric-value" id="preview-size" style="font-size: 18px;">~ 500 KB</div>
+                        <div class="metric-trend">
+                            <span class="status-badge positive">生成时间: 约 2-5 秒</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="export-btn">
+                <button id="generate-btn" class="export-primary-btn">
+                    <span>⚡</span>
+                    <span>{{ i18n.generate_report }}</span>
+                </button>
+            </div>
+
+            <div class="export-status" id="export-status">
+                <span id="status-icon">⏳</span>
+                <span id="status-text">正在生成报告...</span>
+                <a id="download-link" class="download-link" style="display: none;" href="#">{{ i18n.download }}</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        var currentLang = '{{ lang }}';
+        var currentTheme = '{{ theme }}';
+        
+        function updatePreview() {
+            var format = $('input[name="export-format"]:checked').val();
+            var modules = $('input[name="export-module"]:checked');
+            var timeRange = $('input[name="time-range"]:checked').val();
+            var platform = $('input[name="platform-filter"]:checked').val();
+            
+            if (format === 'pdf') {
+                $('#preview-format').text('PDF 报告');
+                $('#preview-format-icon').text('📄');
+                $('#preview-format').next().next().find('.status-badge')
+                    .text('包含核心指标、图表和文字说明')
+                    .removeClass('info positive')
+                    .addClass('info');
+            } else {
+                $('#preview-format').text('Excel 数据');
+                $('#preview-format-icon').text('📊');
+                $('#preview-format').next().next().find('.status-badge')
+                    .text('包含统计明细、汇总表和原始数据')
+                    .removeClass('info positive')
+                    .addClass('info');
+            }
+            
+            var moduleCount = modules.length;
+            $('#preview-modules').text(moduleCount + ' 个模块');
+            
+            var moduleNames = {
+                'overview': '概览',
+                'tourism': '旅游',
+                'comments': '评论',
+                'trend': '趋势'
+            };
+            var selectedModules = [];
+            modules.each(function() {
+                selectedModules.push(moduleNames[$(this).val()]);
+            });
+            $('#preview-module-list').find('.status-badge')
+                .text(selectedModules.join('、') || '未选择')
+                .removeClass('info positive')
+                .addClass(selectedModules.length > 0 ? 'positive' : 'negative');
+            
+            var timeText = {
+                '7': '最近 7 天',
+                '30': '最近 30 天',
+                '90': '最近 90 天'
+            };
+            $('#preview-time').text(timeText[timeRange] || '自定义');
+            
+            var platformText = platform || '全部平台';
+            $('#preview-platform').text(platformText);
+            
+            var estimatedSize = format === 'pdf' ? '~ 2 MB' : '~ 500 KB';
+            $('#preview-size').text(estimatedSize);
+        }
+        
+        $(document).ready(function() {
+            $('input[name="export-format"]').on('change', function() {
+                $('.option-item[data-format]').removeClass('selected');
+                $(this).closest('.option-item').addClass('selected');
+                updatePreview();
+            });
+            
+            $('input[name="export-module"]').on('change', function() {
+                $(this).closest('.option-item').toggleClass('selected', $(this).is(':checked'));
+                updatePreview();
+            });
+            
+            $('input[name="time-range"]').on('change', function() {
+                $('.option-item[data-range]').removeClass('selected');
+                $(this).closest('.option-item').addClass('selected');
+                updatePreview();
+            });
+            
+            $('input[name="platform-filter"]').on('change', function() {
+                $('.option-item[data-platform]').removeClass('selected');
+                $(this).closest('.option-item').addClass('selected');
+                updatePreview();
+            });
+            
+            updatePreview();
+            
+            $('#generate-btn').on('click', function() {
+                var format = $('input[name="export-format"]:checked').val();
+                var modules = [];
+                $('input[name="export-module"]:checked').each(function() {
+                    modules.push($(this).val());
+                });
+                var timeRange = $('input[name="time-range"]:checked').val();
+                var platform = $('input[name="platform-filter"]:checked').val();
+                
+                if (modules.length === 0) {
+                    alert('请至少选择一个导出模块');
+                    return;
+                }
+                
+                var $btn = $(this);
+                var originalText = $btn.html();
+                
+                $btn.prop('disabled', true).html('<span>⏳</span><span>正在生成报告...</span>');
+                $('#export-status').removeClass('show success error').addClass('show');
+                $('#status-icon').text('⏳');
+                $('#status-text').text('正在生成报告，请稍候...');
+                $('#download-link').hide();
+                
+                $.ajax({
+                    url: '/api/export/generate',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        format: format,
+                        modules: modules,
+                        filters: {
+                            timeRange: timeRange,
+                            platform: platform
+                        }
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            $('#export-status').removeClass('error').addClass('success');
+                            $('#status-icon').text('✅');
+                            $('#status-text').text('报告生成成功！文件名: ' + response.filename);
+                            $('#download-link')
+                                .show()
+                                .attr('href', response.download_url)
+                                .text('点击下载');
+                        } else {
+                            $('#export-status').removeClass('success').addClass('error');
+                            $('#status-icon').text('❌');
+                            $('#status-text').text('生成失败: ' + (response.error || '未知错误'));
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        $('#export-status').removeClass('success').addClass('error');
+                        $('#status-icon').text('❌');
+                        $('#status-text').text('请求失败: ' + error);
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html(originalText);
+                    }
+                });
+            });
+            
+            $('#lang-switch').on('change', function() {
+                var newLang = $(this).is(':checked') ? 'en' : 'zh';
+                $.get('/lang/' + newLang, function() {
+                    location.reload();
+                });
+            });
+            
+            $('#theme-switch').on('change', function() {
+                var newTheme = $(this).is(':checked') ? 'light' : 'dark';
+                $.get('/theme/' + newTheme, function() {
+                    location.reload();
+                });
+            });
+        });
+    </script>
+</body>
+</html>

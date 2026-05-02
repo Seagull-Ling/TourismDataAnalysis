@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="{{ theme }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ i18n.site_title }} - {{ i18n.dashboard }}</title>
+    <link rel="stylesheet" href="/static/css/theme.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/china.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">📊</div>
+                    <h1 class="logo-title">{{ i18n.site_title }}</h1>
+                </div>
+                
+                <nav class="nav-menu">
+                    <a href="/" class="nav-item">
+                        <span>🏠</span>
+                        <span>{{ i18n.navigation }}</span>
+                    </a>
+                    <a href="/dashboard" class="nav-item active">
+                        <span>📈</span>
+                        <span>{{ i18n.dashboard }}</span>
+                    </a>
+                    <a href="/test" class="nav-item">
+                        <span>📉</span>
+                        <span>{{ i18n.bigdata_display }}</span>
+                    </a>
+                    <a href="/export" class="nav-item">
+                        <span>📄</span>
+                        <span>{{ i18n.export_report }}</span>
+                    </a>
+                </nav>
+                
+                <div class="header-controls">
+                    <div class="switch-wrapper">
+                        <span class="switch-label">{{ i18n.language }}:</span>
+                        <label class="switch">
+                            <input type="checkbox" id="lang-switch" {{ 'checked' if lang == 'en' else '' }}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="switch-wrapper">
+                        <span class="switch-label">{{ i18n.theme }}:</span>
+                        <label class="switch">
+                            <input type="checkbox" id="theme-switch" {{ 'checked' if theme == 'light' else '' }}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">{{ i18n.dashboard }}</h1>
+                    <p class="page-subtitle">
+                        <span class="last-update">
+                            <span class="dot"></span>
+                            <span id="last-update">{{ i18n.last_update }}: 加载中...</span>
+                        </span>
+                    </p>
+                </div>
+                
+                <div class="filter-bar">
+                    <div class="filter-group">
+                        <label class="filter-label">{{ i18n.time_range }}:</label>
+                        <select id="time-range" class="filter-select">
+                            <option value="7">{{ i18n.last_7_days }}</option>
+                            <option value="30" selected>{{ i18n.last_30_days }}</option>
+                            <option value="90">{{ i18n.last_90_days }}</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label class="filter-label">{{ i18n.platform_filter }}:</label>
+                        <select id="platform-filter" class="filter-select">
+                            <option value="">{{ i18n.all_platforms }}</option>
+                            <option value="美团">美团</option>
+                            <option value="携程">携程</option>
+                            <option value="去哪儿网">去哪儿网</option>
+                            <option value="驴妈妈">驴妈妈</option>
+                        </select>
+                    </div>
+                    
+                    <button id="refresh-btn" class="filter-btn">
+                        <span>🔄</span>
+                        <span>{{ i18n.refresh }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="cards-grid">
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">{{ i18n.total_revenue }}</span>
+                        <div class="metric-icon revenue">💰</div>
+                    </div>
+                    <div class="metric-value" id="metric-revenue">0</div>
+                    <div class="metric-trend">
+                        <span class="trend-up">↑ 12.5%</span>
+                        <span>{{ i18n.last_30_days }}</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">{{ i18n.total_visitors }}</span>
+                        <div class="metric-icon visitors">👥</div>
+                    </div>
+                    <div class="metric-value" id="metric-visitors">0</div>
+                    <div class="metric-trend">
+                        <span class="trend-up">↑ 8.3%</span>
+                        <span>{{ i18n.last_30_days }}</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">{{ i18n.total_comments }}</span>
+                        <div class="metric-icon comments">💬</div>
+                    </div>
+                    <div class="metric-value" id="metric-comments">0</div>
+                    <div class="metric-trend">
+                        <span class="trend-up">↑ 15.2%</span>
+                        <span>{{ i18n.last_30_days }}</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">{{ i18n.positive_rate }}</span>
+                        <div class="metric-icon rating">⭐</div>
+                    </div>
+                    <div class="metric-value" id="metric-rating">0%</div>
+                    <div class="metric-trend">
+                        <span class="status-badge positive">{{ i18n.positive }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-layout">
+                <div class="grid-item col-8">
+                    <div class="chart-header">
+                        <h3 class="chart-title">{{ i18n.visitor_trend }} & {{ i18n.revenue_trend }}</h3>
+                        <div class="chart-actions">
+                            <button class="chart-action-btn active" data-type="visitors">{{ i18n.total_visitors }}</button>
+                            <button class="chart-action-btn" data-type="revenue">{{ i18n.total_revenue }}</button>
+                        </div>
+                    </div>
+                    <div id="trend-chart" class="chart-container"></div>
+                </div>
+                
+                <div class="grid-item col-4">
+                    <div class="chart-header">
+                        <h3 class="chart-title">{{ i18n.sentiment_distribution }}</h3>
+                    </div>
+                    <div id="sentiment-chart" class="chart-container small"></div>
+                </div>
+
+                <div class="grid-item col-4">
+                    <div class="chart-header">
+                        <h3 class="chart-title">{{ i18n.platform_comparison }}</h3>
+                    </div>
+                    <div class="platform-cards" id="platform-cards">
+                    </div>
+                </div>
+                
+                <div class="grid-item col-8">
+                    <div class="chart-header">
+                        <h3 class="chart-title">{{ i18n.china_map }}</h3>
+                    </div>
+                    <div id="map-chart" class="chart-container large"></div>
+                </div>
+
+                <div class="grid-item col-6">
+                    <div class="chart-header">
+                        <h3 class="chart-title">{{ i18n.module_distribution }}</h3>
+                    </div>
+                    <div id="module-chart" class="chart-container"></div>
+                </div>
+                
+                <div class="grid-item col-6">
+                    <div class="chart-header">
+                        <h3 class="chart-title">{{ i18n.hot_keywords }}</h3>
+                    </div>
+                    <div class="keywords-container" id="keywords-container">
+                    </div>
+                </div>
+
+                <div class="grid-item col-6">
+                    <div class="chart-header">
+                        <h3 class="chart-title">{{ i18n.tourism_ranking }} (Top 15)</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="tourism-table">
+                            <thead>
+                                <tr>
+                                    <th>{{ i18n.filter }}</th>
+                                    <th>景区名称</th>
+                                    <th>游客数量</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="grid-item col-6">
+                    <div class="chart-header">
+                        <h3 class="chart-title">{{ i18n.agent_ranking }} (Top 15)</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="agents-table">
+                            <thead>
+                                <tr>
+                                    <th>{{ i18n.filter }}</th>
+                                    <th>旅行社名称</th>
+                                    <th>客流量</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        var currentLang = '{{ lang }}';
+        var currentTheme = '{{ theme }}';
+        var chartTheme = currentTheme === 'dark' ? 'dark' : null;
+        
+        var colors = {
+            primary: currentTheme === 'dark' ? '#64ffda' : '#0ea5a9',
+            secondary: currentTheme === 'dark' ? '#53d3f8' : '#0284c7',
+            positive: '#00d084',
+            negative: '#ff4d4f',
+            neutral: currentTheme === 'dark' ? '#8892b0' : '#64748b',
+            chartColors: currentTheme === 'dark' 
+                ? ['#64ffda', '#53d3f8', '#ff6b9d', '#c084fc', '#fbbf24', '#34d399']
+                : ['#0ea5a9', '#0284c7', '#ec4899', '#8b5cf6', '#f59e0b', '#10b981']
+        };
+        
+        var trendChart, sentimentChart, moduleChart, mapChart;
+        
+        function formatNumber(num) {
+            if (num >= 100000000) {
+                return (num / 100000000).toFixed(2) + '亿';
+            } else if (num >= 10000) {
+                return (num / 10000).toFixed(1) + '万';
+            }
+            return num.toLocaleString();
+        }
+        
+        function loadMetrics() {
+            $.getJSON('/api/dashboard/metrics', function(data) {
+                $('#metric-revenue').text(formatNumber(data.total_revenue) + ' 元');
+                $('#metric-visitors').text(formatNumber(data.total_visitors));
+                $('#metric-comments').text(formatNumber(data.total_comments));
+                $('#metric-rating').text(data.positive_rate + '%');
+                
+                $('#last-update').text('{{ i18n.last_update }}: ' + new Date().toLocaleString());
+            });
+        }
+        
+        function loadTrendChart(days) {
+            $.getJSON('/api/dashboard/trend?days=' + days, function(data) {
+                var dates = data.map(function(item) { return item.date; });
+                var visitors = data.map(function(item) { return item.visitors; });
+                var revenues = data.map(function(item) { return item.revenue; });
+                
+                if (!trendChart) {
+                    trendChart = echarts.init(document.getElementById('trend-chart'), chartTheme);
+                }
+                
+                var option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: currentTheme === 'dark' ? 'rgba(17, 34, 64, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                        borderColor: colors.primary,
+                        textStyle: {
+                            color: currentTheme === 'dark' ? '#e6f1ff' : '#1e293b'
+                        }
+                    },
+                    legend: {
+                        data: ['{{ i18n.total_visitors }}', '{{ i18n.total_revenue }}'],
+                        textStyle: {
+                            color: currentTheme === 'dark' ? '#8892b0' : '#64748b'
+                        },
+                        top: 0
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true,
+                        top: 40
+                    },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: dates,
+                        axisLine: {
+                            lineStyle: {
+                                color: currentTheme === 'dark' ? 'rgba(100, 255, 218, 0.2)' : 'rgba(14, 165, 169, 0.2)'
+                            }
+                        },
+                        axisLabel: {
+                            color: currentTheme === 'dark' ? '#8892b0' : '#64748b',
+                            interval: Math.floor(dates.length / 6)
+                        }
+                    },
+                    yAxis: [
+                        {
+                            type: 'value',
+                            name: '{{ i18n.total_visitors }}',
+                            axisLine: {
+                                lineStyle: {
+                                    color: currentTheme === 'dark' ? 'rgba(100, 255, 218, 0.2)' : 'rgba(14, 165, 169, 0.2)'
+                                }
+                            },
+                            axisLabel: {
+                                color: currentTheme === 'dark' ? '#8892b0' : '#64748b'
+                            }
+                        },
+                        {
+                            type: 'value',
+                            name: '{{ i18n.total_revenue }}',
+                            position: 'right',
+                            axisLine: {
+                                lineStyle: {
+                                    color: currentTheme === 'dark' ? 'rgba(100, 255, 218, 0.2)' : 'rgba(14, 165, 169, 0.2)'
+                                }
+                            },
+                            axisLabel: {
+                                color: currentTheme === 'dark' ? '#8892b0' : '#64748b'
+                            }
+                        }
+                    ],
+                    series: [
+                        {
+                            name: '{{ i18n.total_visitors }}',
+                            type: 'line',
+                            smooth: true,
+                            symbol: 'circle',
+                            symbolSize: 6,
+                            areaStyle: {
+                                color: {
+                                    type: 'linear',
+                                    x: 0,
+                                    y: 0,
+                                    x2: 0,
+                                    y2: 1,
+                                    colorStops: [
+                                        { offset: 0, color: currentTheme === 'dark' ? 'rgba(100, 255, 218, 0.3)' : 'rgba(14, 165, 169, 0.3)' },
+                                        { offset: 1, color: currentTheme === 'dark' ? 'rgba(100, 255, 218, 0)' : 'rgba(14, 165, 169, 0)' }
+                                    ]
+                                }
+                            },
+                            lineStyle: {
+                                color: colors.primary,
+                                width: 2
+                            },
+                            itemStyle: {
+                                color: colors.primary
+                            },
+                            data: visitors
+                        },
+                        {
+                            name: '{{ i18n.total_revenue }}',
+                            type: 'line',
+                            yAxisIndex: 1,
+                            smooth: true,
+                            symbol: 'circle',
+                            symbolSize: 6,
+                            areaStyle: {
+                                color: {
+                                    type: 'linear',
+                                    x: 0,
+                                    y: 0,
+                                    x2: 0,
+                                    y2: 1,
+                                    colorStops: [
+                                        { offset: 0, color: currentTheme === 'dark' ? 'rgba(83, 211, 248, 0.3)' : 'rgba(2, 132, 199, 0.3)' },
+                                        { offset: 1, color: currentTheme === 'dark' ? 'rgba(83, 211, 248, 0)' : 'rgba(2, 132, 199, 0)' }
+                                    ]
+                                }
+                            },
+                            lineStyle: {
+                                color: colors.secondary,
+                                width: 2
+                            },
+                            itemStyle: {
+                                color: colors.secondary
+                            },
+                            data: revenues
+                        }
+                    ]
+                };
+                
+                trendChart.setOption(option);
+            });
+        }
+        
+        function loadSentimentChart(platform) {
+            var url = '/api/dashboard/comments';
+            if (platform) {
+                url += '?platform=' + encodeURIComponent(platform);
+            }
+            
+            $.getJSON(url, function(data) {
+                if (!sentimentChart) {
+                    sentimentChart = echarts.init(document.getElementById('sentiment-chart'), chartTheme);
+                }
+                
+                var option = {
+                    tooltip: {
+                        trigger: 'item',
+                        backgroundColor: currentTheme === 'dark' ? 'rgba(17, 34, 64, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                        textStyle: {
+                            color: currentTheme === 'dark' ? '#e6f1ff' : '#1e293b'
+                        }
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        left: 'left',
+                        textStyle: {
+                            color: currentTheme === 'dark' ? '#8892b0' : '#64748b'
+                        }
+                    },
+                    series: [
+                        {
+                            name: '{{ i18n.sentiment_distribution }}',
+                            type: 'pie',
+                            radius: ['40%', '70%'],
+                            avoidLabelOverlap: false,
+                            itemStyle: {
+                                borderRadius: 10,
+                                borderColor: currentTheme === 'dark' ? '#112240' : '#ffffff',
+                                borderWidth: 2
+                            },
+                            label: {
+                                show: true,
+                                formatter: '{b}: {c} ({d}%)',
+                                color: currentTheme === 'dark' ? '#e6f1ff' : '#1e293b'
+                            },
+                            emphasis: {
+                                label: {
+                                    show: true,
+                                    fontSize: 14,
+                                    fontWeight: 'bold'
+                                }
+                            },
+                            labelLine: {
+                                show: true,
+                                lineStyle: {
+                                    color: currentTheme === 'dark' ? 'rgba(100, 255, 218, 0.5)' : 'rgba(14, 165, 169, 0.5)'
+                                }
+                            },
+                            data: [
+                                { value: data.positive_count, name: '{{ i18n.positive }}', itemStyle: { color: colors.positive } },
+                                { value: data.neutral_count, name: '{{ i18n.neutral }}', itemStyle: { color: colors.neutral } },
+                                { value: data.negative_count, name: '{{ i18n.negative }}', itemStyle: { color: colors.negative } }
+                            ]
+                        }
+                    ]
+                };
+                
+                sentimentChart.setOption(option);
+                
+                var keywordsHtml = '';
+                if (data.keywords && data.keywords.length > 0) {
+                    data.keywords.forEach(function(item, index) {
+                        if (index < 15) {
+                            keywordsHtml += '<span class="keyword-tag">' + item[0] + '<span class="count">(' + item[1] + ')</span></span>';
+                        }
+                    });
+                }
+                $('#keywords-container').html(keywordsHtml || '<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-text">暂无关键词数据</div></div>');
+            });
+        }
+        
+        function loadModuleChart() {
+            $.getJSON('/api/dashboard/settlement', function(data) {
+                if (!moduleChart) {
+                    moduleChart = echarts.init(document.getElementById('module-chart'), chartTheme);
+                }
+                
+                var modules = data.modules || [];
+                var totals = data.totals || {};
+                var pieData = [];
+                
+                modules.forEach(function(mod, index) {
+                    pieData.push({
+                        value: totals[mod] || 0,
+                        name: mod,
+                        itemStyle: { color: colors.chartColors[index % colors.chartColors.length] }
+                    });
+                });
+                
+                var option = {
+                    tooltip: {
+                        trigger: 'item',
+                        backgroundColor: currentTheme === 'dark' ? 'rgba(17, 34, 64, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                        textStyle: {
+                            color: currentTheme === 'dark' ? '#e6f1ff' : '#1e293b'
+                        },
+                        formatter: '{b}: {c} ({d}%)'
+                    },
+                    legend: {
+                        type: 'scroll',
+                        orient: 'vertical',
+                        right: 10,
+                        top: 20,
+                        bottom: 20,
+                        textStyle: {
+                            color: currentTheme === 'dark' ? '#8892b0' : '#64748b'
+                        }
+                    },
+                    series: [
+                        {
+                            name: '{{ i18n.module_distribution }}',
+                            type: 'pie',
+                            radius: ['40%', '70%'],
+                            center: ['35%', '50%'],
+                            itemStyle: {
+                                borderRadius: 10,
+                                borderColor: currentTheme === 'dark' ? '#112240' : '#ffffff',
+                                borderWidth: 2
+                            },
+                            label: {
+                                show: false
+                            },
+                            emphasis: {
+                                label: {
+                                    show: true,
+                                    fontSize: 14,
+                                    fontWeight: 'bold',
+                                    color: currentTheme === 'dark' ? '#e6f1ff' : '#1e293b'
+                                }
+                            },
+                            data: pieData
+                        }
+                    ]
+                };
+                
+                moduleChart.setOption(option);
+            });
+        }
+        
+        function loadMapChart() {
+            $.getJSON('/api/dashboard/map', function(data) {
+                if (!mapChart) {
+                    mapChart = echarts.init(document.getElementById('map-chart'), chartTheme);
+                }
+                
+                var provinces = data.provinces || [];
+                var values = data.values || [];
+                var mapData = [];
+                
+                var provinceMap = {
+                    '湖南': '湖南省', '江西': '江西省', '湖北': '湖北省', '河南': '河南省',
+                    '四川': '四川省', '广东': '广东省', '贵州': '贵州省', '安徽': '安徽省',
+                    '河北': '河北省', '陕西': '陕西省', '江苏': '江苏省', '福建': '福建省',
+                    '浙江': '浙江省', '山东': '山东省', '甘肃': '甘肃省', '山西': '山西省',
+                    '辽宁': '辽宁省', '云南': '云南省', '吉林': '吉林省', '青海': '青海省',
+                    '海南': '海南省', '新疆': '新疆维吾尔自治区', '西藏': '西藏自治区',
+                    '内蒙古': '内蒙古自治区', '黑龙江': '黑龙江省', '宁夏': '宁夏回族自治区',
+                    '广西': '广西壮族自治区', '北京': '北京市', '天津': '天津市',
+                    '重庆': '重庆市', '上海': '上海市', '台湾': '台湾省', '香港': '香港特别行政区',
+                    '澳门': '澳门特别行政区'
+                };
+                
+                provinces.forEach(function(province, index) {
+                    var fullName = provinceMap[province] || province;
+                    mapData.push({
+                        name: fullName,
+                        value: values[index] || 0
+                    });
+                });
+                
+                var maxValue = Math.max.apply(null, values.concat([1]));
+                
+                var option = {
+                    title: {
+                        text: '{{ i18n.china_map }}',
+                        left: 'center',
+                        textStyle: {
+                            color: currentTheme === 'dark' ? '#e6f1ff' : '#1e293b',
+                            fontSize: 16
+                        }
+                    },
+                    tooltip: {
+                        trigger: 'item',
+                        backgroundColor: currentTheme === 'dark' ? 'rgba(17, 34, 64, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                        textStyle: {
+                            color: currentTheme === 'dark' ? '#e6f1ff' : '#1e293b'
+                        },
+                        formatter: function(params) {
+                            return params.name + '<br/>{{ i18n.total_visitors }}: ' + (params.value || 0);
+                        }
+                    },
+                    visualMap: {
+                        min: 0,
+                        max: maxValue,
+                        left: 'left',
+                        top: 'bottom',
+                        text: ['高', '低'],
+                        textStyle: {
+                            color: currentTheme === 'dark' ? '#8892b0' : '#64748b'
+                        },
+                        calculable: true,
+                        inRange: {
+                            color: currentTheme === 'dark' 
+                                ? ['#112240', '#1a3a5c', '#2d5a87', '#407ab2', '#64ffda']
+                                : ['#e6f7f5', '#99e1d9', '#4cc3b8', '#1a9388', '#0ea5a9']
+                        }
+                    },
+                    series: [
+                        {
+                            name: '{{ i18n.total_visitors }}',
+                            type: 'map',
+                            mapType: 'china',
+                            roam: true,
+                            zoom: 1.2,
+                            label: {
+                                show: true,
+                                color: currentTheme === 'dark' ? '#8892b0' : '#64748b',
+                                fontSize: 10
+                            },
+                            itemStyle: {
+                                areaColor: currentTheme === 'dark' ? '#112240' : '#f1f5f9',
+                                borderColor: currentTheme === 'dark' ? 'rgba(100, 255, 218, 0.3)' : 'rgba(14, 165, 169, 0.3)',
+                                borderWidth: 1
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    areaColor: colors.primary
+                                },
+                                label: {
+                                    show: true,
+                                    color: '#fff'
+                                }
+                            },
+                            data: mapData
+                        }
+                    ]
+                };
+                
+                mapChart.setOption(option);
+            });
+        }
+        
+        function loadPlatformCards() {
+            $.getJSON('/api/dashboard/platforms', function(data) {
+                var html = '';
+                var platforms = ['美团', '携程', '去哪儿网', '驴妈妈'];
+                
+                platforms.forEach(function(platform) {
+                    var pData = data[platform] || { comment_count: 0, positive_rate: 0, keywords: [] };
+                    var keywordsHtml = pData.keywords.slice(0, 3).map(function(k) {
+                        return '<span class="platform-keyword">' + k + '</span>';
+                    }).join('');
+                    
+                    html += '<div class="platform-card" data-platform="' + platform + '">';
+                    html += '<div class="platform-name">' + platform + '</div>';
+                    html += '<div class="platform-count">' + pData.comment_count + '</div>';
+                    html += '<div class="platform-rate">好评率: ' + pData.positive_rate + '%</div>';
+                    html += '<div class="platform-keywords">' + keywordsHtml + '</div>';
+                    html += '</div>';
+                });
+                
+                $('#platform-cards').html(html);
+            });
+        }
+        
+        function loadTourismTable() {
+            $.getJSON('/api/dashboard/tourism', function(data) {
+                var attractions = data.attractions || [];
+                var counts = data.visitor_counts || [];
+                var html = '';
+                
+                attractions.slice(0, 15).forEach(function(attraction, index) {
+                    var rank = index + 1;
+                    var rankClass = rank <= 3 ? 'top-' + rank : 'other';
+                    html += '<tr>';
+                    html += '<td><span class="rank-badge ' + rankClass + '">' + rank + '</span></td>';
+                    html += '<td>' + attraction + '</td>';
+                    html += '<td>' + formatNumber(counts[index] || 0) + '</td>';
+                    html += '</tr>';
+                });
+                
+                $('#tourism-table tbody').html(html);
+            });
+        }
+        
+        function loadAgentsTable() {
+            $.getJSON('/api/dashboard/agents', function(data) {
+                var agents = data.agents || [];
+                var counts = data.counts || [];
+                var html = '';
+                
+                agents.slice(0, 15).forEach(function(agent, index) {
+                    var rank = index + 1;
+                    var rankClass = rank <= 3 ? 'top-' + rank : 'other';
+                    html += '<tr>';
+                    html += '<td><span class="rank-badge ' + rankClass + '">' + rank + '</span></td>';
+                    html += '<td>' + agent + '</td>';
+                    html += '<td>' + formatNumber(counts[index] || 0) + '</td>';
+                    html += '</tr>';
+                });
+                
+                $('#agents-table tbody').html(html);
+            });
+        }
+        
+        function refreshAll() {
+            var days = $('#time-range').val();
+            var platform = $('#platform-filter').val();
+            
+            $('#refresh-btn').addClass('refreshing');
+            
+            loadMetrics();
+            loadTrendChart(days);
+            loadSentimentChart(platform);
+            loadModuleChart();
+            loadMapChart();
+            loadPlatformCards();
+            loadTourismTable();
+            loadAgentsTable();
+            
+            setTimeout(function() {
+                $('#refresh-btn').removeClass('refreshing');
+            }, 1000);
+        }
+        
+        $(document).ready(function() {
+            refreshAll();
+            
+            $('#refresh-btn').on('click', refreshAll);
+            $('#time-range, #platform-filter').on('change', refreshAll);
+            
+            $('#lang-switch').on('change', function() {
+                var newLang = $(this).is(':checked') ? 'en' : 'zh';
+                $.get('/lang/' + newLang, function() {
+                    location.reload();
+                });
+            });
+            
+            $('#theme-switch').on('change', function() {
+                var newTheme = $(this).is(':checked') ? 'light' : 'dark';
+                $.get('/theme/' + newTheme, function() {
+                    location.reload();
+                });
+            });
+            
+            $(window).on('resize', function() {
+                if (trendChart) trendChart.resize();
+                if (sentimentChart) sentimentChart.resize();
+                if (moduleChart) moduleChart.resize();
+                if (mapChart) mapChart.resize();
+            });
+            
+            $(document).on('click', '.platform-card', function() {
+                var platform = $(this).data('platform');
+                $('.platform-card').removeClass('active');
+                $(this).addClass('active');
+                $('#platform-filter').val(platform).trigger('change');
+            });
+            
+            setInterval(function() {
+                $('#last-update').text('{{ i18n.last_update }}: ' + new Date().toLocaleString());
+            }, 60000);
+        });
+    </script>
+</body>
+</html>
